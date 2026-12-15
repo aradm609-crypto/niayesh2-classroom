@@ -117,24 +117,177 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
   header.bar .title{font-size:14px}
   footer.controls button{padding:10px 12px}
 }
+
+/* ===== UI polish + mobile scroll + animation ===== */
+:root{--bg:#e8eef7;--ink:#14213d;--muted:#5b6b82;--brand:#2456d6;--brand2:#00a6c8;--line:#d7e1ef;--radius:16px;--shadow:0 10px 30px rgba(20,45,95,.12)}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#eaf1fb,#f5f7fb 45%,#eef4ff);line-height:1.7;-webkit-tap-highlight-color:transparent}
+button{min-height:42px;border-radius:12px;padding:9px 14px;font-weight:600;transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease;touch-action:manipulation}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,86,214,.16)}
+button:active{transform:scale(.96)}
+button.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;box-shadow:0 8px 20px rgba(37,86,214,.28)}
+button.danger{border:none;box-shadow:0 8px 20px rgba(220,38,38,.25)}
+input,select,textarea{border-radius:13px;transition:border-color .16s,box-shadow .16s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(37,86,214,.14)}
+/* home hero */
+#home{position:relative;overflow:hidden;background:linear-gradient(150deg,#cfe4ff,#eef4ff 48%,#fff3c9)}
+.float-shapes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.float-shapes span{position:absolute;border-radius:50%;opacity:.45;animation:floaty 7s ease-in-out infinite}
+.float-shapes span:nth-child(1){width:90px;height:90px;background:#93c5fd;top:6%;right:5%}
+.float-shapes span:nth-child(2){width:46px;height:46px;background:#fbbf24;top:18%;left:8%;animation-delay:-2s;border-radius:14px;transform:rotate(18deg)}
+.float-shapes span:nth-child(3){width:64px;height:64px;background:#6ee7b7;bottom:10%;right:10%;animation-delay:-4s}
+.float-shapes span:nth-child(4){width:34px;height:34px;background:#f9a8d4;bottom:22%;left:14%;animation-delay:-1s}
+.float-shapes span:nth-child(5){width:22px;height:22px;background:#38bdf8;top:48%;right:3%;animation-delay:-3s}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(8deg)}}
+.home-card{position:relative;z-index:1;border:1px solid rgba(255,255,255,.75);box-shadow:0 24px 60px rgba(20,45,95,.18);animation:cardIn .55s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+.mascot{display:flex;justify-content:center;margin:-6px 0 2px}
+.mascot svg{width:132px;height:112px;overflow:visible;animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 10px 14px rgba(20,45,95,.18))}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}
+.mascot .eye{transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.mascot .arm{transform-origin:112px 66px;animation:wave 1.8s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+.home-card h1{font-size:27px;font-weight:900;background:linear-gradient(90deg,var(--brand),#7c3aed,var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grade-card{background:#fff;border-width:2px;box-shadow:0 6px 18px rgba(20,45,95,.07);animation:gradeIn .5s ease both;transition:transform .18s,box-shadow .18s}
+.grade-card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 14px 28px rgba(20,45,95,.14)}
+.grade-card:nth-child(1){border-top:6px solid #38bdf8;animation-delay:.03s}.grade-card:nth-child(2){border-top:6px solid #34d399;animation-delay:.09s}
+.grade-card:nth-child(3){border-top:6px solid #fbbf24;animation-delay:.15s}.grade-card:nth-child(4){border-top:6px solid #f472b6;animation-delay:.21s}
+.grade-card:nth-child(5){border-top:6px solid #a78bfa;animation-delay:.27s}.grade-card:nth-child(6){border-top:6px solid #fb923c;animation-delay:.33s}
+@keyframes gradeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* classroom chrome */
+header.bar{background:linear-gradient(90deg,#173a7d,#2456d6 55%,#00a6c8);color:#fff;border:none;box-shadow:0 8px 24px rgba(20,45,95,.22);position:relative;z-index:30}
+header.bar .title{font-size:17px;font-weight:900}
+header.bar button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+header.bar button:hover{background:rgba(255,255,255,.26)}
+header.bar .chip{background:#fff;color:var(--brand);border:none}
+header.bar #clock{color:#dbeafe!important}
+#teacherTools:not(.hidden){display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#banner{font-weight:700}
+main.stage{gap:0}
+section.board-wrap{padding:12px}
+#videos{padding:2px;scrollbar-width:thin}
+.tile{border-radius:16px;box-shadow:var(--shadow);animation:gradeIn .35s ease both}
+.board-tools{border-radius:16px;padding:8px;box-shadow:0 6px 18px rgba(20,45,95,.08);row-gap:8px}
+.board-tools button{min-height:44px}
+.board-tools button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.swatch{width:32px;height:32px;transition:transform .15s}
+.swatch:hover{transform:scale(1.18)}
+.swatch.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--brand)}
+#penSize{height:36px;flex:1 1 120px;max-width:190px}
+#boardBox{border:3px solid #c9d8ef;border-radius:18px;box-shadow:inset 0 0 0 1px #fff,var(--shadow);background:radial-gradient(circle at 1px 1px,#e5edf8 1px,transparent 0) 0 0/26px 26px,#fff}
+#board{touch-action:none}
+.pagebar button{min-height:42px}
+aside.panel{box-shadow:-8px 0 24px rgba(20,45,95,.06)}
+.panel-tabs{background:#eef3fb;padding:6px;gap:5px}
+.panel-tabs button{border-radius:11px;min-height:46px;font-weight:700;transition:all .16s}
+.panel-tabs button.on{box-shadow:0 5px 14px rgba(20,45,95,.13)}
+.panel-body{padding:12px}
+.att-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#eff6ff,#ecfeff);border:1px solid #bfdbfe;border-radius:15px;padding:11px 13px;margin-bottom:10px;font-weight:800}
+.att-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.att-actions button{min-height:50px}
+.att-actions .dl{background:linear-gradient(135deg,#16a34a,#059669);color:#fff;border:none}
+.person{display:grid;grid-template-columns:auto 1fr auto;align-items:center;background:#f8fbff;border:1px solid #e2eaf6;border-radius:15px;padding:11px 12px;margin-bottom:9px;box-shadow:0 4px 12px rgba(20,45,95,.05);animation:gradeIn .3s ease both}
+.person .pname{font-size:16px;font-weight:900;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.person .meta{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12.5px}
+.person .meta span{background:#eef3fb;border-radius:999px;padding:3px 9px;color:#40536e}
+.person .acts{grid-column:1/-1;margin:9px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.person .acts button{min-height:46px;padding:8px 4px;font-size:13.5px;font-weight:800}
+.dot{width:12px;height:12px;box-shadow:0 0 0 4px #e2e8f0}.dot.live{box-shadow:0 0 0 4px #bbf7d0;animation:pulseDot 1.8s infinite}
+@keyframes pulseDot{50%{transform:scale(1.25)}}
+.msg{border-radius:16px 16px 16px 5px;padding:10px 13px;box-shadow:0 3px 10px rgba(20,45,95,.06);animation:gradeIn .25s ease both;line-height:1.8}
+.msg.mine{border-radius:16px 16px 5px 16px;background:linear-gradient(135deg,#dbeafe,#cffafe)}
+.chat-send{background:#fff}
+.chat-send button{min-height:52px}
+.file-row{background:#f8fbff;border:1px solid #e2eaf6;border-radius:14px;padding:12px;margin-bottom:9px;flex-wrap:wrap}
+.poll-opt{min-height:54px;border-radius:14px;font-weight:700}
+footer.controls{background:rgba(255,255,255,.94);backdrop-filter:blur(12px);box-shadow:0 -8px 26px rgba(20,45,95,.13);border-top:1px solid var(--line)}
+footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
+.modal .box{animation:cardIn .32s cubic-bezier(.2,.9,.25,1.2) both;border-radius:22px}
+.toast{animation:toastIn .3s ease both;font-weight:700}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+/* loading */
+#loading{position:fixed;inset:0;background:rgba(232,240,252,.82);backdrop-filter:blur(5px);z-index:90;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-weight:900;color:var(--brand);font-size:18px}
+#loading .ring{width:64px;height:64px;border-radius:50%;border:7px solid #bfdbfe;border-top-color:var(--brand);animation:spin .8s linear infinite}
+#loading .dots i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--brand2);margin:0 3px;animation:dotBounce .8s ease-in-out infinite}
+#loading .dots i:nth-child(2){animation-delay:.15s}#loading .dots i:nth-child(3){animation-delay:.3s}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes dotBounce{50%{transform:translateY(-9px)}}
+/* ===== mobile: natural page scroll ===== */
+@media (max-width:860px){
+  html,body{height:auto;min-height:100%}
+  body{overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+  #room{height:auto;min-height:100dvh;display:block;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  header.bar{position:sticky;top:0;z-index:40;padding:9px 10px;gap:6px}
+  header.bar .title{font-size:15px}
+  header.bar button{min-height:42px;padding:8px 10px;font-size:13px}
+  #teacherTools:not(.hidden){order:5;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;touch-action:pan-x pan-y;scrollbar-width:none}
+  #teacherTools button{flex:0 0 auto}
+  #scheduleTools{position:static}
+  #scheduleTools input{flex:1 1 140px;min-height:48px}
+  main.stage{display:block;min-height:0}
+  section.board-wrap{display:block;padding:10px 10px 4px}
+  #videos{overflow-x:auto;touch-action:pan-x pan-y;padding-bottom:8px}
+  .tile{flex-basis:138px}
+  .board-tools{position:sticky;top:calc(var(--headerH,58px) + 6px);z-index:25;touch-action:pan-y}
+  .board-tools button{flex:1 1 auto;padding:9px 8px}
+  .board-tools .sep{display:none}
+  .swatches{flex:1 1 100%;justify-content:space-between;padding:2px 2px 0}
+  .swatch{width:36px;height:36px;flex:0 0 36px}
+  #penSize{flex:1 1 150px;max-width:none}
+  #boardBox{flex:none;width:100%;height:clamp(350px,58dvh,560px);min-height:350px;margin-top:9px}
+  .pagebar{padding:9px 0 4px;flex-wrap:wrap}
+  .pagebar button{flex:1 1 auto}
+  aside.panel{scroll-margin-top:calc(var(--headerH,58px) + 8px);display:block;max-height:none;border-top:none;margin:8px 10px 0;border:1px solid var(--line);border-radius:18px;overflow:visible;box-shadow:var(--shadow)}
+  .panel-tabs{position:sticky;top:calc(var(--headerH,58px) + 4px);z-index:24;border-radius:18px 18px 0 0}
+  .panel-tabs button{font-size:13.5px;padding:10px 1px}
+  #panelToggle{display:none!important}
+  aside.panel.collapsed .panel-body,aside.panel.collapsed .chat-send{display:block}
+  aside.panel.collapsed .chat-send{display:flex}
+  .panel-body{flex:none;overflow:visible;min-height:180px;padding:12px;touch-action:pan-y}
+  .chat-send{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;border-top:1px solid var(--line);border-radius:0 0 18px 18px}
+  .person .acts{grid-template-columns:repeat(3,1fr)}
+  .att-actions{grid-template-columns:1fr}
+  footer.controls{position:fixed;left:0;right:0;bottom:0;z-index:45;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;padding:9px 10px calc(9px + env(safe-area-inset-bottom));scrollbar-width:none}
+  footer.controls button{flex:0 0 auto;min-height:54px}
+  footer.controls .spacer{display:none}
+  .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+  .modal{align-items:flex-end;padding:10px}
+  .modal .box{max-height:90dvh;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
 
 <!-- ===== HOME ===== -->
 <div id="home">
+  <div class="float-shapes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="home-card">
-    <h1>کلاس مجازی نیایش دو</h1>
+    <div class="mascot" aria-hidden="true"><svg viewBox="0 0 150 122" role="img">
+      <rect x="22" y="14" width="104" height="82" rx="18" fill="#1f7a5c" stroke="#8b5a2b" stroke-width="7"/>
+      <circle class="eye" cx="58" cy="48" r="7" fill="#fff"/><circle class="eye" cx="92" cy="48" r="7" fill="#fff"/>
+      <circle cx="58" cy="49" r="3" fill="#14213d"/><circle cx="92" cy="49" r="3" fill="#14213d"/>
+      <path d="M58 70 Q75 84 92 70" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="42" cy="64" r="7" fill="#f9a8d4" opacity=".85"/><circle cx="108" cy="64" r="7" fill="#f9a8d4" opacity=".85"/>
+      <path d="M48 96 L42 114 M102 96 L108 114" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/>
+      <g class="arm"><path d="M124 68 Q140 54 136 38" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/><circle cx="136" cy="35" r="8" fill="#fde68a"/></g>
+      <path d="M26 70 Q12 80 16 94" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+      <path d="M36 30 l4 8 8 1 -6 6 2 8 -8-4 -8 4 2-8 -6-6 8-1z" fill="#fde047"/>
+    </svg></div>
+    <h1>🎓 کلاس مجازی نیایش دو</h1>
     <p class="sub">دبستان دخترانه نیایش دو — رضوانشهر</p>
     <div id="gradeList">
       <p style="text-align:center;color:var(--muted);margin:4px 0 10px">کلاست را انتخاب کن:</p>
       <div id="grades">
-        <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade4"><div class="gname">کلاس چهارم</div><div class="gstatus" id="status-grade4"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade4'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade4?teacher=1'">ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade5"><div class="gname">کلاس پنجم</div><div class="gstatus" id="status-grade5"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade5'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade5?teacher=1'">ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade6"><div class="gname">کلاس ششم</div><div class="gstatus" id="status-grade6"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade6'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade6?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade4"><div class="gname">کلاس چهارم</div><div class="gstatus" id="status-grade4"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade4'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade4?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade5"><div class="gname">کلاس پنجم</div><div class="gstatus" id="status-grade5"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade5'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade5?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade6"><div class="gname">کلاس ششم</div><div class="gstatus" id="status-grade6"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade6'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade6?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
       </div>
     </div>
 
@@ -171,7 +324,7 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     </div>
 
     <div id="homeActions" style="display:flex;gap:8px;margin-top:14px">
-      <button style="flex:1" onclick="showTeacher()">ورود معلم</button>
+      <button style="flex:1" onclick="showTeacher()">👩‍🏫 ورود معلم</button>
       <button style="flex:1" onclick="showAdmin()">مدیریت</button>
     </div>
 
@@ -184,26 +337,26 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
 <div id="room" class="hidden">
   <header class="bar">
     <span class="title" id="roomTitle">کلاس مجازی</span>
-    <button class="chip" id="codeChip" title="کپی لینک کلاس" onclick="copyCode()">لینک کلاس</button>
+    <button class="chip" id="codeChip" title="کپی لینک کلاس" onclick="copyCode()">🔗 لینک کلاس</button>
     <span id="clock" style="color:var(--muted);font-size:13px"></span>
     <span class="spacer"></span>
     <span id="teacherTools" class="hidden">
-      <button onclick="copyJoinLink()">کپی لینک ورود بچه‌ها</button>
-      <button onclick="shareJoinLink()">اشتراک‌گذاری لینک</button>
+      <button onclick="copyJoinLink()">🔗 کپی لینک ورود بچه‌ها</button>
+      <button onclick="shareJoinLink()">📤 اشتراک‌گذاری لینک</button>
       <button id="lockEntryBtn" onclick="toggleSetting('entryLocked')">قفل ورود</button>
       <button id="lockChatBtn" onclick="toggleSetting('chatLocked')">بستن گفتگو</button>
       <button id="lockBoardBtn" onclick="toggleSetting('boardLocked')">قفل تخته</button>
-      <button onclick="downloadAttendance()">گزارش حضور و غیاب</button>
+      <button onclick="downloadAttendance()">📋 گزارش حضور و غیاب</button>
     </span>
-    <button onclick="openGuide()">راهنما</button>
+    <button onclick="openGuide()">❓ راهنما</button>
   </header>
   <div id="banner" class="hidden"></div>
   <div id="scheduleTools" class="hidden" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px">
-    <b>ساعت کلاس:</b>
+    <b>🕐 ساعت کلاس:</b>
     <label style="margin:0">شروع</label><input type="datetime-local" lang="fa" id="schedStart" style="width:auto;padding:6px">
     <label style="margin:0">پایان</label><input type="datetime-local" lang="fa" id="schedEnd" style="width:auto;padding:6px">
-    <button onclick="setSchedule()">ثبت ساعت</button>
-    <button class="primary" onclick="startNow()">شروع کلاس همین حالا</button>
+    <button onclick="setSchedule()">✅ ثبت ساعت</button>
+    <button class="primary" onclick="startNow()">▶️ شروع کلاس همین حالا</button>
     <span id="scheduleInfo" style="color:var(--muted)"></span>
   </div>
 
@@ -211,44 +364,44 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     <section class="board-wrap">
       <div id="videos"></div>
       <div class="board-tools" id="boardTools">
-        <button data-tool="pen" class="on" onclick="setTool('pen')">قلم</button>
-        <button data-tool="eraser" onclick="setTool('eraser')">پاک‌کن</button>
-        <button data-tool="line" onclick="setTool('line')">خط</button>
-        <button data-tool="rect" onclick="setTool('rect')">مستطیل</button>
-        <button data-tool="circle" onclick="setTool('circle')">دایره</button>
-        <button data-tool="text" onclick="setTool('text')">متن</button>
+        <button data-tool="pen" class="on" onclick="setTool('pen')">✏️ قلم</button>
+        <button data-tool="eraser" onclick="setTool('eraser')">🧽 پاک‌کن</button>
+        <button data-tool="line" onclick="setTool('line')">📏 خط</button>
+        <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
+        <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
+        <button data-tool="text" onclick="setTool('text')">🔤 متن</button>
         <span class="sep"></span>
         <span class="swatches" id="swatches"></span>
         <span class="sep"></span>
-        <label style="margin:0">ضخامت قلم</label>
+        <label style="margin:0">🖍️ ضخامت قلم</label>
         <input type="range" id="penSize" min="1" max="40" value="4" oninput="penSizeChanged()">
         <span id="penPreview"><span id="penDot"></span></span>
         <span class="sep"></span>
-        <button onclick="undoBoard()">برگردان</button>
-        <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">پاک‌کردن تخته</button>
+        <button onclick="undoBoard()">↩️ برگردان</button>
+        <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">🗑️ پاک‌کردن تخته</button>
       </div>
       <div id="boardBox"><canvas id="board"></canvas></div>
       <div class="pagebar">
-        <button onclick="changePage(-1)">صفحه قبل</button>
+        <button onclick="changePage(-1)">➡️ صفحه قبل</button>
         <span id="pageInfo">صفحه ۱ از ۱</span>
-        <button onclick="changePage(1)">صفحه بعد</button>
-        <button id="addPageBtn" class="hidden" onclick="addPage()">+ صفحه جدید</button>
+        <button onclick="changePage(1)">صفحه بعد ⬅️</button>
+        <button id="addPageBtn" class="hidden" onclick="addPage()">➕ صفحه جدید</button>
       </div>
     </section>
 
     <aside class="panel" id="sidePanel">
       <div class="panel-tabs">
-        <button data-tab="people" class="on" onclick="panelTab('people')">حاضرین</button>
-        <button data-tab="chat" onclick="panelTab('chat')">گفتگو</button>
-        <button data-tab="files" onclick="panelTab('files')">فایل‌ها</button>
-        <button data-tab="poll" onclick="panelTab('poll')">نظرسنجی</button>
+        <button data-tab="people" class="on" onclick="panelTab('people')">👥 حاضرین</button>
+        <button data-tab="chat" onclick="panelTab('chat')">💬 گفتگو</button>
+        <button data-tab="files" onclick="panelTab('files')">📁 فایل‌ها</button>
+        <button data-tab="poll" onclick="panelTab('poll')">📊 نظرسنجی</button>
         <button id="panelToggle" onclick="togglePanel()">بزرگ‌تر کردن این بخش</button>
       </div>
       <div class="panel-body" id="panelPeople"></div>
       <div class="panel-body hidden" id="panelChat"><div id="chatLog"></div></div>
       <div class="chat-send hidden" id="chatSend">
         <input id="chatInput" placeholder="پیامت را بنویس..." maxlength="1000" onkeydown="if(event.key==='Enter')sendChat()">
-        <button class="primary" onclick="sendChat()">ارسال</button>
+        <button class="primary" onclick="sendChat()">📨 ارسال</button>
       </div>
       <div class="panel-body hidden" id="panelFiles"></div>
       <div class="panel-body hidden" id="panelPoll"></div>
@@ -256,16 +409,18 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
   </main>
 
   <footer class="controls">
-    <button id="avBtn" class="primary" onclick="toggleAV()">وصل شدن به صدا و تصویر</button>
-    <button id="micBtn" class="hidden" onclick="toggleMic()">میکروفون</button>
-    <button id="camBtn" class="hidden" onclick="toggleCam()">دوربین</button>
-    <button id="screenBtn" class="hidden" onclick="toggleScreen()">اشتراک صفحه</button>
-    <button id="handBtn" onclick="toggleHand()">دست بلند کردن</button>
+    <button id="avBtn" class="primary" onclick="toggleAV()">🎧 وصل شدن به صدا و تصویر</button>
+    <button id="micBtn" class="hidden" onclick="toggleMic()">🎙️ میکروفون</button>
+    <button id="camBtn" class="hidden" onclick="toggleCam()">📷 دوربین</button>
+    <button id="screenBtn" class="hidden" onclick="toggleScreen()">🖥️ اشتراک صفحه</button>
+    <button id="handBtn" onclick="toggleHand()">✋ دست بلند کردن</button>
     <span class="spacer" style="flex:0 0 12px"></span>
-    <button id="leaveBtn" onclick="leaveRoom()">خروج از کلاس</button>
-    <button id="endBtn" class="danger hidden" onclick="endSession()">پایان جلسه برای همه</button>
+    <button id="leaveBtn" onclick="leaveRoom()">🚪 خروج از کلاس</button>
+    <button id="endBtn" class="danger hidden" onclick="endSession()">⛔ پایان جلسه برای همه</button>
   </footer>
 </div>
+
+<div id="loading" class="hidden" role="status" aria-live="polite"><div class="ring"></div><div>در حال ورود به کلاس...</div><div class="dots"><i></i><i></i><i></i></div></div>
 
 <!-- ===== MODALS ===== -->
 <div id="guideModal" class="modal hidden">
@@ -324,6 +479,7 @@ let S = { code:null, token:null, meId:null, role:null, name:null, title:'', ws:n
   ended:false, teacherAway:false, hand:false, startedAt:Date.now(), reconnectMs:1000, intentionalClose:false };
 const isTeacher = () => S.role==='teacher';
 const canDraw = () => isTeacher() || S.presenterId===S.meId || !S.settings.boardLocked;
+function showLoading(on){ const el=$('loading'); if(el) el.classList.toggle('hidden',!on); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3600); }
 async function api(path, opts={}){
   const r = await fetch(path,{headers:{'Content-Type':'application/json',...(S.token?{'x-token':S.token}:{})},...opts});
@@ -416,24 +572,25 @@ async function adminLogin(e){ e.preventDefault();
   }catch(err){ $('homeErr').textContent=err.message; }
   return false;
 }
-async function joinClass(e){ e.preventDefault();
+async function joinClass(e){ e.preventDefault(); showLoading(true);
   try{
     const code=$('joinCode').value.trim(), name=$('joinName').value.trim();
     const d = await api('/api/classes/'+encodeURIComponent(code)+'/join',{method:'POST',body:JSON.stringify({name})});
     enterRoom(d,name);
-  }catch(err){ $('homeErr').textContent=err.message; }
+  }catch(err){ showLoading(false); $('homeErr').textContent=err.message; }
   return false;
 }
 async function teacherJoin(e){ e.preventDefault();
   const code=$('tCode').value, name=$('tName').value.trim();
   if(!code){ $('homeErr').textContent='اول کلاس را انتخاب کن.'; return false; }
   if(!name){ $('homeErr').textContent='نام معلم را وارد کن.'; $('tName').focus(); return false; }
+  showLoading(true);
   try{
     const secret=normalizeSecretClient($('tPin').value);
     const d = await api('/api/classes/'+encodeURIComponent(code)+'/teacher-join',{method:'POST',
       body:JSON.stringify({pin:secret,password:secret,name})});
     enterRoom(d,name||'معلم');
-  }catch(err){ $('homeErr').textContent=err.message; }
+  }catch(err){ showLoading(false); $('homeErr').textContent=err.message; }
   return false;
 }
 function joinLink(){ return location.origin + '/class/' + S.code; }
@@ -445,19 +602,22 @@ async function shareJoinLink(){
   if(navigator.share){ try{ await navigator.share({title:'کلاس مجازی نیایش دو',text,url:joinLink()}); return; }catch(_){} }
   copyText(text,'متن لینک ورود کپی شد.');
 }
+function syncHeaderH(){ const h=document.querySelector('header.bar'); if(h) document.documentElement.style.setProperty('--headerH',h.offsetHeight+'px'); }
+window.addEventListener('resize',syncHeaderH);
 function enterRoom(d,name){
+  showLoading(false); window.scrollTo({top:0});
   S.code=d.code; S.token=d.token; S.meId=d.participantId; S.role=d.role; S.name=name; S.startedAt=Date.now();
   sessionStorage.setItem('niayesh2-session',JSON.stringify({code:S.code,token:S.token,meId:S.meId,role:S.role,name}));
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
-  $('codeChip').textContent='لینک کلاس';
+  $('codeChip').textContent='🔗 لینک کلاس';
   $('teacherTools').classList.toggle('hidden',!isTeacher());
   $('scheduleTools').classList.toggle('hidden',!isTeacher());
   $('clearBoardBtn').classList.toggle('hidden',!isTeacher());
   $('addPageBtn').classList.toggle('hidden',!isTeacher());
   $('endBtn').classList.toggle('hidden',!isTeacher());
   $('screenBtn').classList.toggle('hidden',!isTeacher());
-  $('leaveBtn').textContent = isTeacher() ? 'خروج موقت معلم' : 'خروج از کلاس';
-  initBoard(); connectWS(); startClock();
+  $('leaveBtn').textContent = isTeacher() ? '🚪 خروج موقت معلم' : '🚪 خروج از کلاس';
+  initBoard(); connectWS(); startClock(); requestAnimationFrame(syncHeaderH); setTimeout(syncHeaderH,350);
 }
 function openGuide(){ $('guideModal').classList.remove('hidden'); }
 function closeGuide(){ $('guideModal').classList.add('hidden'); }
@@ -554,31 +714,34 @@ function panelTab(t){
   $('panelFiles').classList.toggle('hidden',t!=='files');
   $('panelPoll').classList.toggle('hidden',t!=='poll');
   if(t==='chat') $('panelChat').scrollTop=1e9;
+  if(window.innerWidth<=860) $('sidePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function togglePanel(){ const p=$('sidePanel'); p.classList.toggle('collapsed');
   $('panelToggle').textContent=p.classList.contains('collapsed')?'بزرگ‌تر کردن این بخش':'کوچک‌تر کردن این بخش'; }
 const fmtTime=ts=>ts?new Date(ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):'—';
 function renderPeople(){
   const list=[...S.participants].sort((a,b)=>(a.role===b.role?0:a.role==='teacher'?-1:1)||a.joinedAt-b.joinedAt);
+  const present=list.filter(p=>p.connected&&!p.kicked).length;
   $('panelPeople').innerHTML =
-    (isTeacher()?`<div style="display:flex;gap:6px;margin-bottom:8px">
-       <button onclick="send({type:'mute-all'})">بستن صدای همه</button>
-       <button onclick="downloadAttendance()">گزارش حضور و غیاب (اکسل)</button></div>`:'') +
+    `<div class="att-summary"><span>👥 حاضرین کلاس</span><span>${faNum(present)} نفر حاضر از ${faNum(list.length)} نفر</span></div>` +
+    (isTeacher()?`<div class="att-actions">
+       <button class="dl" onclick="downloadAttendance()">⬇️ دانلود گزارش حضور و غیاب (اکسل)</button>
+       <button onclick="send({type:'mute-all'})">🔇 بستن صدای همه</button></div>`:'') +
     list.map(p=>`
     <div class="person">
       <span class="dot ${p.connected?'live':''}"></span>
-      <b>${esc(p.name)}</b>
-      ${p.role==='teacher'?'<span class="badge">معلم</span>':''}
-      ${S.presenterId===p.id?'<span class="badge">ارائه‌دهنده</span>':''}
-      ${p.hand?'<span class="badge hand">دست بلند کرده</span>':''}
-      ${p.kicked?'<span class="badge" style="background:#fee2e2;color:var(--bad)">اخراج‌شده</span>':''}
-      <span>${p.micOn?'🎙':'🔇'}${p.camOn?' 📷':''}</span>
+      <span class="pname">${esc(p.name)}
+      ${p.role==='teacher'?'<span class="badge">👩‍🏫 معلم</span>':''}
+      ${S.presenterId===p.id?'<span class="badge">⭐ ارائه‌دهنده</span>':''}
+      ${p.hand?'<span class="badge hand">✋ دست بلند کرده</span>':''}
+      ${p.kicked?'<span class="badge" style="background:#fee2e2;color:var(--bad)">اخراج‌شده</span>':''}</span>
+      <span>${p.micOn?'🎙️':'🔇'}${p.camOn?' 📷':''}</span>
+      <span class="meta"><span>🕐 ورود: ${fmtTime(p.joinedAt)}</span><span>⏱️ مدت حضور: ${faNum(Math.round((p.durationMs||0)/60000))} دقیقه</span><span>${p.connected?'✅ حاضر':'🚪 خارج‌شده'}</span></span>
       ${isTeacher()&&p.role==='student'&&!p.kicked?`<span class="acts">
-        <button onclick="send({type:'allow-mic',id:'${p.id}',allow:${!p.micAllowed}})">${p.micAllowed?'بستن صدا':'باز کردن صدا'}</button>
-        <button onclick="send({type:'make-presenter',id:${S.presenterId===p.id?'null':`'${p.id}'`}})">${S.presenterId===p.id?'لغو ارائه':'ارائه‌دهنده'}</button>
-        <button onclick="if(confirm('«${esc(p.name)}» از کلاس خارج شود؟'))send({type:'kick',id:'${p.id}'})">اخراج</button>
+        <button onclick="send({type:'allow-mic',id:'${p.id}',allow:${!p.micAllowed}})">${p.micAllowed?'🔇 بستن صدا':'🎙️ باز کردن صدا'}</button>
+        <button onclick="send({type:'make-presenter',id:${S.presenterId===p.id?'null':`'${p.id}'`}})">${S.presenterId===p.id?'لغو ارائه':'⭐ ارائه‌دهنده'}</button>
+        <button onclick="if(confirm('«${esc(p.name)}» از کلاس خارج شود؟'))send({type:'kick',id:'${p.id}'})">🚪 اخراج</button>
       </span>`:''}
-      <span class="meta">ورود: ${fmtTime(p.joinedAt)} | مدت حضور: ${faNum(Math.round((p.durationMs||0)/60000))} دقیقه | ${p.connected?'حاضر':'خارج‌شده'}</span>
     </div>`).join('') || '<p style="color:var(--muted)">هنوز کسی وارد نشده است.</p>';
 }
 function renderChat(){
@@ -644,7 +807,7 @@ function createPoll(){
   send({type:'poll-create',question:q,options:opts});
 }
 function renderSettings(){
-  const map=[['lockEntryBtn','entryLocked','قفل ورود'],['lockChatBtn','chatLocked','بستن گفتگو'],['lockBoardBtn','boardLocked','قفل تخته']];
+  const map=[['lockEntryBtn','entryLocked','🔒 قفل ورود'],['lockChatBtn','chatLocked','💬 بستن گفتگو'],['lockBoardBtn','boardLocked','🖍️ قفل تخته']];
   for(const [id,key,label] of map){ const b=$(id); if(b){ b.classList.toggle('on',!!S.settings[key]);
     b.textContent=label+(S.settings[key]?' ✓':''); } }
   renderChat();
@@ -655,7 +818,7 @@ function downloadAttendance(){
   location.href='/api/classes/'+S.code+'/attendance.csv?token='+encodeURIComponent(S.token);
 }
 function toggleHand(){ S.hand=!S.hand; $('handBtn').classList.toggle('on',S.hand);
-  $('handBtn').textContent=S.hand?'دست را پایین بیاور':'دست بلند کردن';
+  $('handBtn').textContent=S.hand?'✋ دست را پایین بیاور':'✋ دست بلند کردن';
   send({type:'hand',up:S.hand}); }
 function leaveRoom(){
   if(isTeacher()){
@@ -678,6 +841,7 @@ function initBoard(){
   $('swatches').innerHTML=COLORS.map(c=>`<button class="swatch ${c===penColor?'on':''}" style="background:${c}" onclick="setColor('${c}')" aria-label="رنگ"></button>`).join('');
   penSizeChanged(); resizeBoard();
   window.addEventListener('resize',resizeBoard);
+  window.addEventListener('orientationchange',()=>setTimeout(resizeBoard,250));
   const cv=$('board');
   cv.addEventListener('pointerdown',boardDown);
   cv.addEventListener('pointermove',boardMove);
@@ -795,7 +959,7 @@ async function joinAV(){
   }
   AV.joined=true; AV.micWanted=true;
   applyMicState();
-  $('avBtn').textContent='قطع صدا و تصویر';
+  $('avBtn').textContent='🔇 قطع صدا و تصویر';
   $('micBtn').classList.remove('hidden'); $('camBtn').classList.remove('hidden');
   addTile(S.meId,S.name+' (تو)',AV.stream,true);
   send({type:'av-join'});
@@ -811,7 +975,7 @@ function stopAV(){
   if(AV.screenStream) AV.screenStream.getTracks().forEach(t=>t.stop());
   AV.stream=null; AV.screenStream=null;
   $('videos').innerHTML='';
-  $('avBtn').textContent='وصل شدن به صدا و تصویر';
+  $('avBtn').textContent='🎧 وصل شدن به صدا و تصویر';
   $('micBtn').classList.add('hidden'); $('camBtn').classList.add('hidden');
   send({type:'av-leave'}); reportMedia();
 }
@@ -819,7 +983,7 @@ function applyMicState(){
   if(!AV.stream) return;
   const on=AV.micWanted&&micAllowed();
   AV.stream.getAudioTracks().forEach(t=>t.enabled=on);
-  $('micBtn').textContent=on?'میکروفون روشن است':(micAllowed()?'میکروفون بسته است':'میکروفون قفل است (دست بلند کن)');
+  $('micBtn').textContent=on?'🎙️ میکروفون روشن است':(micAllowed()?'🔇 میکروفون بسته است':'🔒 میکروفون قفل است (دست بلند کن)');
   $('micBtn').classList.toggle('on',on);
   reportMedia();
 }
@@ -831,7 +995,7 @@ function toggleCam(){
   if(!AV.stream) return;
   AV.camWanted=!AV.camWanted;
   AV.stream.getVideoTracks().forEach(t=>t.enabled=AV.camWanted);
-  $('camBtn').textContent=AV.camWanted?'دوربین روشن است':'دوربین بسته است';
+  $('camBtn').textContent=AV.camWanted?'📷 دوربین روشن است':'🚫 دوربین بسته است';
   $('camBtn').classList.toggle('on',AV.camWanted);
   reportMedia();
 }
@@ -845,7 +1009,7 @@ function onMicPermission(m){
   const p=me(); if(p) p.micAllowed=m.allow;
   if(m.allow){ toast('معلم صدایت را باز کرد؛ حالا می‌توانی حرف بزنی.');
     if(!AV.joined){ toast('دکمه «وصل شدن به صدا و تصویر» را بزن و به مرورگر اجازه بده.'); }
-    AV.micWanted=true; S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='دست بلند کردن';
+    AV.micWanted=true; S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
   }else toast('معلم صدایت را بست.');
   applyMicState();
 }
@@ -932,7 +1096,7 @@ async function toggleScreen(){
     else { pc.addTrack(track,AV.screenStream); }
   }
   addTile(S.meId,S.name+' (صفحه تو)',AV.screenStream,true);
-  $('screenBtn').textContent='توقف اشتراک صفحه'; $('screenBtn').classList.add('on');
+  $('screenBtn').textContent='⏹️ توقف اشتراک صفحه'; $('screenBtn').classList.add('on');
   // renegotiate with peers that had no video sender
   for(const id of AV.peers.keys()) makeOffer(id);
 }
@@ -945,7 +1109,7 @@ function stopScreen(){
     if(sender&&cam) sender.replaceTrack(cam);
   }
   if(AV.stream) addTile(S.meId,S.name+' (تو)',AV.stream,true);
-  $('screenBtn').textContent='اشتراک صفحه'; $('screenBtn').classList.remove('on');
+  $('screenBtn').textContent='🖥️ اشتراک صفحه'; $('screenBtn').classList.remove('on');
 }
 
 // ===== init: join link /class/gradeN or ?join=CODE, admin, session restore =====
