@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>کلاس مجازی نیایش دو</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#17233b;--muted:#64748b;--brand:#2563eb;--brand2:#0ea5e9;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--line:#dbe3ee;--radius:14px}
 *{box-sizing:border-box}html,body{height:100%}
@@ -19,7 +18,13 @@ label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
 .hidden{display:none!important}
 /* home */
 #home{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#dbeafe,#eef2f7 55%,#fef3c7)}
-.home-card{background:var(--card);border-radius:20px;box-shadow:0 18px 50px rgba(15,40,90,.16);max-width:440px;width:100%;padding:26px 22px}
+.home-card{background:var(--card);border-radius:20px;box-shadow:0 18px 50px rgba(15,40,90,.16);max-width:640px;width:100%;padding:26px 22px}
+.grade-card{border:2px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;background:#f8fafc}
+.grade-card .gname{font-size:20px;font-weight:900;margin-bottom:4px}
+.grade-card .gstatus{font-size:12px;color:var(--muted);min-height:16px;margin-bottom:10px}
+.grade-card .gbtns{display:flex;flex-direction:column;gap:6px}
+.grade-card .gbtns button{padding:12px 6px;font-size:15px;border-radius:12px}
+.grade-card .tbtn{background:#fff7ed;border-color:#fdba74;color:#9a3412;font-weight:800}
 .home-card h1{margin:0 0 4px;font-size:24px;text-align:center}
 .home-card .sub{text-align:center;color:var(--muted);margin:0 0 16px;font-size:14px}
 .tabs{display:flex;gap:6px;background:#f1f5f9;padding:5px;border-radius:12px;margin-bottom:8px}
@@ -107,7 +112,14 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     <p class="sub">دبستان دخترانه نیایش دو — رضوانشهر</p>
     <div id="gradeList">
       <p style="text-align:center;color:var(--muted);margin:4px 0 10px">کلاست را انتخاب کن:</p>
-      <div id="grades" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      <div id="grades" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+        <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade4"><div class="gname">کلاس چهارم</div><div class="gstatus" id="status-grade4"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade4'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade4?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade5"><div class="gname">کلاس پنجم</div><div class="gstatus" id="status-grade5"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade5'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade5?teacher=1'">ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade6"><div class="gname">کلاس ششم</div><div class="gstatus" id="status-grade6"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade6'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade6?teacher=1'">ورود معلم</button></div></div>
+      </div>
     </div>
 
     <form id="formJoin" class="hidden" onsubmit="return joinClass(event)">
@@ -120,11 +132,11 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     </form>
 
     <form id="formTeacher" class="hidden" onsubmit="return teacherJoin(event)">
-      <p style="text-align:center;font-weight:800;font-size:18px;margin:6px 0">ورود معلم</p>
+      <p id="teacherTitle" style="text-align:center;font-weight:800;font-size:20px;margin:6px 0">ورود معلم</p>
       <label>کلاس</label>
       <select id="tCode"></select>
       <label>رمز معلم این کلاس</label>
-      <input id="tPin" inputmode="numeric" maxlength="6" required>
+      <input id="tPin" inputmode="numeric" maxlength="6" placeholder="رمز معلم را وارد کن" required style="font-size:20px;text-align:center;letter-spacing:3px">
       <label>نام معلم</label>
       <input id="tName" placeholder="نام و نام خانوادگی معلم">
       <button class="primary" type="submit">شروع جلسه</button>
@@ -305,12 +317,12 @@ async function api(path, opts={}){
 // ===== home: fixed grade classes =====
 let GRADES=[];
 async function loadGrades(){
-  try{ const d=await api('/api/grades'); GRADES=d.grades; }catch(_){ GRADES=[]; }
-  $('grades').innerHTML = GRADES.map(g=>
-    `<button style="padding:16px 6px;font-size:16px;font-weight:700" onclick="pickGrade('${g.slug}')">
-       ${esc(g.label)}<br><span style="font-size:11px;font-weight:400;color:${g.entryOpen?'var(--ok)':'var(--muted)'}">
-       ${g.entryOpen?'● کلاس در حال برگزاری است':(g.schedule&&g.schedule.startAt?'شروع: '+new Date(g.schedule.startAt).toLocaleString('fa-IR'):'هنوز شروع نشده')}</span>
-     </button>`).join('');
+  try{ const d=await api('/api/grades'); GRADES=d.grades; }catch(_){ return; }
+  for(const g of GRADES){
+    const el=$('status-'+g.slug); if(!el) continue;
+    el.textContent=g.entryOpen?'● کلاس در حال برگزاری است':(g.schedule&&g.schedule.startAt?'شروع: '+new Date(g.schedule.startAt).toLocaleString('fa-IR'):'هنوز شروع نشده');
+    el.style.color=g.entryOpen?'var(--ok)':'var(--muted)';
+  }
   $('tCode').innerHTML = GRADES.map(g=>`<option value="${g.slug}">${esc(g.label)}</option>`).join('');
 }
 function pickGrade(slug){
@@ -350,12 +362,17 @@ async function updateWaiting(slug){
   tick(); waitTimer=setInterval(tick,5000);
 }
 function backToGrades(){
+  if(location.pathname.startsWith('/class/')){ location.href='/'; return; }
   clearInterval(waitTimer);
   $('formJoin').classList.add('hidden'); $('formTeacher').classList.add('hidden'); $('adminBox').classList.add('hidden');
   $('gradeList').classList.remove('hidden'); $('homeErr').textContent=''; loadGrades();
 }
-function showTeacher(){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
-  $('adminBox').classList.add('hidden'); $('formTeacher').classList.remove('hidden'); }
+function showTeacher(slug){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
+  $('adminBox').classList.add('hidden'); $('formTeacher').classList.remove('hidden');
+  const g=GRADES.find(x=>x.slug===slug);
+  $('teacherTitle').textContent='ورود معلم'+(g?' — '+g.label:'');
+  if(slug){ if(!$('tCode').querySelector('option[value="'+slug+'"]')) $('tCode').innerHTML='<option value="'+slug+'">'+slug+'</option>'; $('tCode').value=slug; }
+  setTimeout(()=>$('tPin').focus(),50); }
 function showAdmin(){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
   $('formTeacher').classList.add('hidden'); $('adminBox').classList.remove('hidden'); }
 async function adminLogin(e){ e.preventDefault();
@@ -743,7 +760,7 @@ async function joinAV(){
     try{ AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); }
     catch(_){
       toast('اجازه میکروفون داده نشد. روی علامت قفل کنار نشانی سایت بزن و اجازه میکروفون و دوربین را فعال کن، بعد دوباره تلاش کن.');
-      openGuide(); return;
+      return;
     }
   }
   AV.joined=true; AV.micWanted=true;
@@ -903,14 +920,13 @@ function stopScreen(){
 
 // ===== init: join link /class/gradeN or ?join=CODE, admin, session restore =====
 (async function init(){
-  await loadGrades();
   const pathMatch=location.pathname.match(/^\/class\/([\w-]+)/);
   const q=new URLSearchParams(location.search);
   const joinCode=pathMatch?pathMatch[1]:(q.get('join')||'');
-  if(location.pathname==='/admin'){ showAdmin(); return; }
-  if(joinCode && GRADES.some(g=>g.slug===joinCode)){ pickGrade(joinCode); return; }
-  if(joinCode){ $('joinCode').value=joinCode; $('joinTitle').textContent='ورود به کلاس';
-    $('gradeList').classList.add('hidden'); $('formJoin').classList.remove('hidden'); return; }
+  if(location.pathname==='/admin'){ loadGrades(); showAdmin(); return; }
+  if(joinCode && q.get('teacher')==='1'){ showTeacher(joinCode); loadGrades().then(()=>{ $('tCode').value=joinCode; }); return; }
+  if(joinCode){ pickGrade(joinCode); loadGrades(); return; }
+  loadGrades();
   try{
     const saved=JSON.parse(sessionStorage.getItem('niayesh2-session')||'null');
     if(saved&&saved.code&&saved.token){
