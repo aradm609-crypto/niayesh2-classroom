@@ -52,6 +52,11 @@ function rateLimited(ip, bucket, max, windowMs){
 }
 const now = () => Date.now();
 const clean = (s, max) => String(s == null ? '' : s).trim().slice(0, max);
+// Accept Persian (۰-۹) and Arabic-Indic (٠-٩) digits typed on phone keyboards.
+const normalizeSecret = v => String(v == null ? '' : v).trim()
+  .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+const secretEq = (input, expected) => safeEq(hash(normalizeSecret(input)), hash(normalizeSecret(expected)));
 
 function newCode() {
   for (let i = 0; i < 200; i++) {
@@ -138,8 +143,8 @@ app.get('/api/grades', (_req, res) => {
 // Admin/teacher view: protected by master password; shows each grade's student link + teacher PIN.
 app.post('/api/admin', (req, res) => {
   if (rateLimited(req.ip, 'admin', 15, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
-  const pw = String((req.body && req.body.password) || '');
-  if (!safeEq(hash(pw), hash(MASTER_PASSWORD))) return res.status(401).json({ error: 'رمز مدیریت درست نیست.' });
+  const pw = (req.body && req.body.password) || '';
+  if (!secretEq(pw, MASTER_PASSWORD)) return res.status(401).json({ error: 'رمز مدیریت درست نیست.' });
   res.json({ grades: GRADES.map(([slug,label]) => {
     const cls = classes.get(slug);
     return { slug, label, title: cls.title, sessionActive: !!cls.sessionActive,
@@ -152,7 +157,7 @@ app.post('/api/classes', (req, res) => {
   if (rateLimited(req.ip, 'create', 30, 3600e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
   // Teacher-only class creation: if the school sets TEACHER_CREATE_PASSWORD (Render env),
   // only someone who knows it (teachers) can create a class. Students can only join.
-  if (!safeEq(hash((req.body && req.body.createPassword) || ''), hash(MASTER_PASSWORD)))
+  if (!secretEq((req.body && req.body.createPassword) || '', MASTER_PASSWORD))
     return res.status(401).json({ error: 'ساخت کلاس جدید فقط با رمز مدیریت ممکن است؛ کلاس‌های اول تا ششم از قبل ساخته شده‌اند.' });
   const title = clean(req.body && req.body.title, 80) || 'کلاس مجازی';
   const teacherName = clean(req.body && req.body.teacherName, 60);
@@ -193,12 +198,14 @@ app.post('/api/classes/:code/join', (req, res) => {
   res.json({ code: cls.code, token: raw, participantId: student.id, role: 'student', title: cls.title, teacherName: cls.teacherName });
 });
 
-// Teacher re-entry (new device / reconnect) requires the PIN issued at creation.
+// Teacher entry: per-grade PIN or the master teacher password (either works for any grade).
 app.post('/api/classes/:code/teacher-join', (req, res) => {
   if (rateLimited(req.ip, 'tjoin', 15, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
   const cls = getClass(req, res); if (!cls) return;
-  const pin = clean(req.body && req.body.pin, 12);
-  if (!pin || !safeEq(cls.teacherPinHash, hash(pin))) return res.status(401).json({ error: 'رمز معلم درست نیست.' });
+  const supplied = normalizeSecret((req.body && (req.body.password ?? req.body.pin)) || '').slice(0, 128);
+  const pinOk = supplied && safeEq(cls.teacherPinHash, hash(supplied));
+  const masterOk = supplied && secretEq(supplied, MASTER_PASSWORD);
+  if (!pinOk && !masterOk) return res.status(401).json({ error: 'رمز معلم درست نیست؛ کلاس را انتخاب کن و رمز را دوباره با دقت وارد کن.' });
   const name = clean(req.body && req.body.name, 60) || cls.teacherName;
   if (!cls.sessionActive) { // teacher opening the class starts a fresh session
     cls.sessionActive = true; cls.ended = false; cls.teacherAway = false;
