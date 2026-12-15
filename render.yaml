@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: niayesh2-classroom
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: MASTER_TEACHER_PASSWORD
+        sync: false
