@@ -13,8 +13,8 @@ button:hover{border-color:var(--brand)}button:disabled{opacity:.45;cursor:not-al
 button.primary{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
 button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 button.on{background:#dbeafe;border-color:var(--brand);color:var(--brand);font-weight:700}
-input,select{font-family:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;width:100%;background:#fff}
-label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
+input,select,textarea{font-family:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;width:100%;background:#fff;min-height:52px}
+label{font-size:15px;font-weight:700;color:var(--ink);display:block;margin:16px 0 6px}
 .hidden{display:none!important}
 /* home */
 #home{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#dbeafe,#eef2f7 55%,#fef3c7)}
@@ -33,6 +33,22 @@ label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
 .home-card .primary{width:100%;padding:12px;margin-top:16px;font-size:16px}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px;text-align:center}
 .guide-link{display:block;text-align:center;margin-top:12px;color:var(--brand);background:none;border:none;width:100%}
+
+#grades{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.teacher-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 2px}
+.teacher-grade{min-height:58px;padding:12px 4px;font-size:17px;font-weight:800;border:2px solid var(--line);border-radius:14px;background:#f8fafc;touch-action:manipulation}
+.teacher-grade.selected{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.28)}
+#formTeacher .primary{min-height:58px;font-size:18px}
+#tPin{direction:ltr;text-align:center;font-size:18px;letter-spacing:1px}
+@media (max-width:600px){
+  #home{align-items:flex-start;padding:10px}
+  .home-card{padding:20px 14px;border-radius:16px}
+  #grades{grid-template-columns:repeat(2,1fr);gap:8px}
+  .teacher-grades{grid-template-columns:repeat(2,1fr);gap:8px}
+  .grade-card{padding:12px 8px}
+  .grade-card .gbtns button{min-height:52px;font-size:16px}
+  .home-card h1{font-size:22px}
+}
 /* classroom */
 #room{height:100dvh;display:flex;flex-direction:column}
 header.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -112,7 +128,7 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     <p class="sub">دبستان دخترانه نیایش دو — رضوانشهر</p>
     <div id="gradeList">
       <p style="text-align:center;color:var(--muted);margin:4px 0 10px">کلاست را انتخاب کن:</p>
-      <div id="grades" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      <div id="grades">
         <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">ورود معلم</button></div></div>
         <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">ورود معلم</button></div></div>
         <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">ورود معلم</button></div></div>
@@ -132,15 +148,16 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
     </form>
 
     <form id="formTeacher" class="hidden" onsubmit="return teacherJoin(event)">
-      <p id="teacherTitle" style="text-align:center;font-weight:800;font-size:20px;margin:6px 0">ورود معلم</p>
-      <label>کلاس</label>
-      <select id="tCode"></select>
-      <label>رمز معلم این کلاس</label>
-      <input id="tPin" inputmode="numeric" maxlength="6" placeholder="رمز معلم را وارد کن" required style="font-size:20px;text-align:center;letter-spacing:3px">
-      <label>نام معلم</label>
-      <input id="tName" placeholder="نام و نام خانوادگی معلم">
-      <button class="primary" type="submit">شروع جلسه</button>
-      <button type="button" class="guide-link" onclick="backToGrades()">بازگشت</button>
+      <p id="teacherTitle" style="text-align:center;font-weight:900;font-size:22px;margin:6px 0">ورود معلم</p>
+      <label>۱) کلاس را انتخاب کن</label>
+      <div class="teacher-grades" id="teacherGrades" role="group" aria-label="انتخاب کلاس"><button type="button" class="teacher-grade" data-teacher-grade="grade1" aria-pressed="false" onclick="selectTeacherGrade('grade1')">کلاس اول</button><button type="button" class="teacher-grade" data-teacher-grade="grade2" aria-pressed="false" onclick="selectTeacherGrade('grade2')">کلاس دوم</button><button type="button" class="teacher-grade" data-teacher-grade="grade3" aria-pressed="false" onclick="selectTeacherGrade('grade3')">کلاس سوم</button><button type="button" class="teacher-grade" data-teacher-grade="grade4" aria-pressed="false" onclick="selectTeacherGrade('grade4')">کلاس چهارم</button><button type="button" class="teacher-grade" data-teacher-grade="grade5" aria-pressed="false" onclick="selectTeacherGrade('grade5')">کلاس پنجم</button><button type="button" class="teacher-grade" data-teacher-grade="grade6" aria-pressed="false" onclick="selectTeacherGrade('grade6')">کلاس ششم</button></div>
+      <input id="tCode" type="hidden" value="">
+      <label for="tName">۲) نام معلم</label>
+      <input id="tName" placeholder="نام و نام خانوادگی معلم" autocomplete="name" required>
+      <label for="tPin">۳) رمز معلم</label>
+      <input id="tPin" type="password" maxlength="128" placeholder="رمز معلم را وارد کن" autocomplete="current-password" required>
+      <button class="primary" type="submit">ورود و شروع جلسه</button>
+      <button type="button" class="guide-link" onclick="backToGrades()">بازگشت به انتخاب کلاس</button>
     </form>
 
     <div id="adminBox" class="hidden">
@@ -153,7 +170,7 @@ footer.controls button{padding:10px 16px;border-radius:999px;font-size:14px}
       <div id="adminList" style="margin-top:12px"></div>
     </div>
 
-    <div style="display:flex;gap:8px;margin-top:14px">
+    <div id="homeActions" style="display:flex;gap:8px;margin-top:14px">
       <button style="flex:1" onclick="showTeacher()">ورود معلم</button>
       <button style="flex:1" onclick="showAdmin()">مدیریت</button>
     </div>
@@ -323,7 +340,6 @@ async function loadGrades(){
     el.textContent=g.entryOpen?'● کلاس در حال برگزاری است':(g.schedule&&g.schedule.startAt?'شروع: '+new Date(g.schedule.startAt).toLocaleString('fa-IR'):'هنوز شروع نشده');
     el.style.color=g.entryOpen?'var(--ok)':'var(--muted)';
   }
-  $('tCode').innerHTML = GRADES.map(g=>`<option value="${g.slug}">${esc(g.label)}</option>`).join('');
 }
 function pickGrade(slug){
   const g=GRADES.find(x=>x.slug===slug);
@@ -365,16 +381,27 @@ function backToGrades(){
   if(location.pathname.startsWith('/class/')){ location.href='/'; return; }
   clearInterval(waitTimer);
   $('formJoin').classList.add('hidden'); $('formTeacher').classList.add('hidden'); $('adminBox').classList.add('hidden');
-  $('gradeList').classList.remove('hidden'); $('homeErr').textContent=''; loadGrades();
+  $('gradeList').classList.remove('hidden'); $('homeActions').classList.remove('hidden'); $('homeErr').textContent=''; loadGrades();
 }
+const TEACHER_GRADE_LABELS={grade1:'کلاس اول',grade2:'کلاس دوم',grade3:'کلاس سوم',grade4:'کلاس چهارم',grade5:'کلاس پنجم',grade6:'کلاس ششم'};
+function selectTeacherGrade(slug){
+  $('tCode').value=slug;
+  document.querySelectorAll('[data-teacher-grade]').forEach(b=>{
+    const on=b.dataset.teacherGrade===slug;
+    b.classList.toggle('selected',on); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  $('teacherTitle').textContent='ورود معلم — '+(TEACHER_GRADE_LABELS[slug]||'');
+  $('homeErr').textContent='';
+}
+function normalizeSecretClient(v){ return String(v||'').trim()
+  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))); }
 function showTeacher(slug){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
-  $('adminBox').classList.add('hidden'); $('formTeacher').classList.remove('hidden');
-  const g=GRADES.find(x=>x.slug===slug);
-  $('teacherTitle').textContent='ورود معلم'+(g?' — '+g.label:'');
-  if(slug){ if(!$('tCode').querySelector('option[value="'+slug+'"]')) $('tCode').innerHTML='<option value="'+slug+'">'+slug+'</option>'; $('tCode').value=slug; }
-  setTimeout(()=>$('tPin').focus(),50); }
+  $('adminBox').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('formTeacher').classList.remove('hidden');
+  selectTeacherGrade(TEACHER_GRADE_LABELS[slug]?slug:($('tCode').value||'grade1'));
+  window.scrollTo({top:0}); }
 function showAdmin(){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
-  $('formTeacher').classList.add('hidden'); $('adminBox').classList.remove('hidden'); }
+  $('formTeacher').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('adminBox').classList.remove('hidden'); }
 async function adminLogin(e){ e.preventDefault();
   try{
     const d=await api('/api/admin',{method:'POST',body:JSON.stringify({password:$('adminPw').value})});
@@ -398,10 +425,13 @@ async function joinClass(e){ e.preventDefault();
   return false;
 }
 async function teacherJoin(e){ e.preventDefault();
+  const code=$('tCode').value, name=$('tName').value.trim();
+  if(!code){ $('homeErr').textContent='اول کلاس را انتخاب کن.'; return false; }
+  if(!name){ $('homeErr').textContent='نام معلم را وارد کن.'; $('tName').focus(); return false; }
   try{
-    const code=$('tCode').value, name=$('tName').value.trim();
+    const secret=normalizeSecretClient($('tPin').value);
     const d = await api('/api/classes/'+encodeURIComponent(code)+'/teacher-join',{method:'POST',
-      body:JSON.stringify({pin:$('tPin').value.trim(),name})});
+      body:JSON.stringify({pin:secret,password:secret,name})});
     enterRoom(d,name||'معلم');
   }catch(err){ $('homeErr').textContent=err.message; }
   return false;
@@ -924,7 +954,7 @@ function stopScreen(){
   const q=new URLSearchParams(location.search);
   const joinCode=pathMatch?pathMatch[1]:(q.get('join')||'');
   if(location.pathname==='/admin'){ loadGrades(); showAdmin(); return; }
-  if(joinCode && q.get('teacher')==='1'){ showTeacher(joinCode); loadGrades().then(()=>{ $('tCode').value=joinCode; }); return; }
+  if(joinCode && q.get('teacher')==='1'){ showTeacher(joinCode); loadGrades(); return; }
   if(joinCode){ pickGrade(joinCode); loadGrades(); return; }
   loadGrades();
   try{
