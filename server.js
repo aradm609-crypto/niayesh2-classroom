@@ -104,11 +104,15 @@ function publicParticipant(p) {
   };
 }
 
+const CHAT_MODES = ['public','teacher','closed'];
+const chatModeOf = cls => CHAT_MODES.includes(cls.chatMode) ? cls.chatMode : (cls.chatLocked ? 'closed' : 'public');
+const settingsOf = cls => ({ entryLocked: cls.entryLocked, chatMode: chatModeOf(cls),
+  chatLocked: chatModeOf(cls) !== 'public', boardLocked: cls.boardLocked });
 function snapshot(cls, viewer) {
   return {
     code: cls.code, title: cls.title, teacherName: cls.teacherName,
     ended: cls.ended, teacherAway: cls.teacherAway, createdAt: cls.createdAt, sessionActive: !!cls.sessionActive,
-    settings: { entryLocked: cls.entryLocked, chatLocked: cls.chatLocked, boardLocked: cls.boardLocked },
+    settings: settingsOf(cls),
     presenterId: cls.presenterId, presentedFileId: cls.presentedFileId,
     schedule: cls.schedule, entryOpen: !!cls.entryOpen, serverNow: now(),
     participants: [...cls.participants.values()].map(publicParticipant),
@@ -224,7 +228,7 @@ app.post('/api/classes', (req, res) => {
   const cls = {
     code, title, teacherName, createdAt: now(), lastActivityAt: now(), ended: false, teacherAway: false,
     teacherPinHash: hash(teacherPin),
-    entryLocked: false, chatLocked: false, boardLocked: true, sessionActive: true,
+    entryLocked: false, chatLocked: false, chatMode: 'public', boardLocked: true, sessionActive: true,
     schedule: { startAt: null, endAt: null }, entryOpen: true,
     presenterId: null, presentedFileId: null,
     participants: new Map([[teacher.id, teacher]]), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null,
@@ -298,7 +302,7 @@ app.post('/api/classes/:code/teacher-join', (req, res) => {
     cls.bannedNames = new Set(); cls.bannedDevices = new Set(); cls.boardPoints = 0;
     cls.participants = new Map(); cls.boardPages = [[]]; cls.currentPage = 0;
     cls.chat = []; cls.pinnedChat = null; cls.files = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null;
-    cls.entryLocked = false; cls.chatLocked = false; cls.boardLocked = true;
+    cls.entryLocked = false; cls.chatLocked = false; cls.chatMode = 'public'; cls.boardLocked = true;
     // A schedule left over from a previous day must not auto-end the fresh session:
     // drop a past end time (and a wholly past window); keep a future start time.
     if (cls.schedule && cls.schedule.endAt && cls.schedule.endAt <= now()) {
@@ -455,9 +459,11 @@ wss.on('connection', (ws, req) => {
 
     switch (m.type) {
       case 'chat': {
-        // Private message: student -> teacher only (Skyroom-style); allowed even if public chat is locked.
-        const priv = !!m.private && !isTeacher();
-        if (cls.chatLocked && !isTeacher() && !priv) { ws.send(JSON.stringify({type:'notice',text:'گفتگو توسط معلم بسته شده است.'})); return; }
+        // Chat modes (Skyroom-style, teacher-controlled): public | teacher (private to teacher) | closed.
+        const mode = chatModeOf(cls);
+        if (!isTeacher() && mode === 'closed') {
+          ws.send(JSON.stringify({type:'notice',text:'گفتگو توسط معلم بسته شده است؛ نمی‌توانی پیام بفرستی.'})); return; }
+        const priv = !isTeacher() && (mode === 'teacher' || !!m.private);
         const text = clean(m.text, 1000); if (!text) return;
         const msg = { id: uid(), from: me.id, name: me.name, role: me.role, text, at: now(), private: priv };
         cls.chat.push(msg); if (cls.chat.length > MAX_CHAT) cls.chat.splice(0, cls.chat.length - MAX_CHAT);
@@ -644,9 +650,11 @@ wss.on('connection', (ws, req) => {
       case 'settings': { // teacher-only locks
         if (!isTeacher()) return;
         if (typeof m.entryLocked === 'boolean') cls.entryLocked = m.entryLocked;
-        if (typeof m.chatLocked === 'boolean') cls.chatLocked = m.chatLocked;
+        if (CHAT_MODES.includes(m.chatMode)) cls.chatMode = m.chatMode;
+        else if (typeof m.chatLocked === 'boolean') cls.chatMode = m.chatLocked ? 'closed' : 'public';
+        cls.chatLocked = chatModeOf(cls) !== 'public';
         if (typeof m.boardLocked === 'boolean') cls.boardLocked = m.boardLocked;
-        broadcast(cls, { type: 'settings', settings: { entryLocked: cls.entryLocked, chatLocked: cls.chatLocked, boardLocked: cls.boardLocked } });
+        broadcast(cls, { type: 'settings', settings: settingsOf(cls) });
         break;
       }
       case 'make-presenter': {
@@ -687,7 +695,7 @@ wss.on('connection', (ws, req) => {
         cls.entryOpen = true; cls.sessionActive = true; cls.ended = false; cls.entryLocked = false;
         if (!cls.schedule.startAt || cls.schedule.startAt > now()) cls.schedule.startAt = now();
         if (cls.schedule.endAt && cls.schedule.endAt <= now()) cls.schedule.endAt = null;
-        broadcast(cls, { type: 'settings', settings: { entryLocked: cls.entryLocked, chatLocked: cls.chatLocked, boardLocked: cls.boardLocked } });
+        broadcast(cls, { type: 'settings', settings: settingsOf(cls) });
         broadcast(cls, { type: 'schedule', schedule: cls.schedule, entryOpen: true, serverNow: now() });
         broadcast(cls, { type: 'notice', text: 'کلاس شروع شد؛ دانش‌آموزها می‌توانند وارد شوند.' });
         break;
@@ -749,7 +757,7 @@ function seedGradeClasses(){
       code: slug, title: label + ' — نیایش دو', teacherName: 'معلم ' + label,
       createdAt: now(), lastActivityAt: now(), ended: false, teacherAway: false, sessionActive: false,
       teacherPinHash: hash(derivePin(slug)),
-      entryLocked: false, chatLocked: false, boardLocked: true,
+      entryLocked: false, chatLocked: false, chatMode: 'public', boardLocked: true,
       schedule: { startAt: null, endAt: null }, entryOpen: false,
       presenterId: null, presentedFileId: null,
       participants: new Map(), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null, boardPages: [[]], currentPage: 0, chat: [], pinnedChat: null, files: [], poll: null,
