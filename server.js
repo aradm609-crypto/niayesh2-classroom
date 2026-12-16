@@ -146,7 +146,7 @@ function broadcastPoll(cls){ for(const p of cls.participants.values()) if(p.ws&&
 const broadcastPresence = cls => broadcast(cls, { type: 'presence', participants: [...cls.participants.values()].map(publicParticipant), teacherAway: cls.teacherAway, ended: cls.ended });
 
 function auth(req, cls) {
-  const t = req.headers['x-token'] || req.query.token || '';
+  const t = req.headers['x-token'] || ''; // header only: tokens never travel in URLs/logs
   if (!t) return null;
   const h = hash(t);
   for (const p of cls.participants.values()) if (p.tokenHash && safeEq(p.tokenHash, h)) return p;
@@ -400,10 +400,22 @@ app.get('/api/classes/:code/files/:id', (req, res) => {
   res.send(f.buffer);
 });
 
+// One-time, 30-second WebSocket ticket so the session token never appears in a URL.
+const wsTickets = new Map(); // hash(ticket) -> {code, participantId, exp}
+app.post('/api/classes/:code/ws-ticket', (req, res) => {
+  const cls = getClass(req, res); if (!cls) return;
+  const me = auth(req, cls);
+  if (!me || me.kicked) return res.status(401).json({ error: 'دسترسی ندارید.' });
+  const raw = token();
+  wsTickets.set(hash(raw), { code: cls.code, participantId: me.id, exp: now() + 30000 });
+  if (wsTickets.size > 500) for (const [k,v] of wsTickets) if (v.exp < now()) wsTickets.delete(k);
+  res.json({ ticket: raw });
+});
+
 app.get('/api/classes/:code/attendance.csv', (req, res) => {
   const cls = getClass(req, res); if (!cls) return;
   const me = auth(req, cls);
-  const t = req.headers['x-token'] || req.query.token || '';
+  const t = req.headers['x-token'] || '';
   const archivedOk = cls.archivedTeacherHash && t && safeEq(cls.archivedTeacherHash, hash(t));
   if ((!me || me.role !== 'teacher') && !archivedOk)
     return res.status(401).json({ error: 'فقط معلم می‌تواند گزارش بگیرد.' });
@@ -427,9 +439,13 @@ wss.on('connection', (ws, req) => {
     catch(_){ ws.close(4005,'bad origin'); return; } }
   const url = new URL(req.url, 'http://x');
   const cls = classes.get(url.searchParams.get('code') || '');
-  const t = url.searchParams.get('token') || '';
+  const ticketRaw = url.searchParams.get('ticket') || '';
   let me = null;
-  if (cls && t) { const h=hash(t); for (const p of cls.participants.values()) if (p.tokenHash && safeEq(p.tokenHash,h)) me = p; }
+  if (cls && ticketRaw) {
+    const rec = wsTickets.get(hash(ticketRaw));
+    wsTickets.delete(hash(ticketRaw)); // one-time use, even on failure
+    if (rec && rec.code === cls.code && rec.exp >= now()) me = cls.participants.get(rec.participantId) || null;
+  }
   if (!cls || !me || me.kicked) { try { ws.close(4001, 'unauthorized'); } catch (_) {} return; }
 
   if (me.ws && me.ws !== ws) { try { me.ws.close(4002, 'replaced'); } catch (_) {} }
@@ -616,7 +632,8 @@ wss.on('connection', (ws, req) => {
       }
       case 'av-join': {
         me.avJoined = true;
-        broadcast(cls, { type: 'av-join', id: me.id }, me.id);
+        me.avEpoch = (me.avEpoch || 0) + 1;
+        broadcast(cls, { type: 'av-join', id: me.id, epoch: me.avEpoch }, me.id);
         broadcastPresence(cls);
         break;
       }
@@ -630,10 +647,10 @@ wss.on('connection', (ws, req) => {
         if (!me.avJoined) return;
         if (!m.data || typeof m.data!=='object') return;
         if (JSON.stringify(m.data).length > 20000) return;
-        if (m.data.sdp && !['offer','answer'].includes(m.data.sdp.type)) return;
+        if (m.data.sdp && (!['offer','answer'].includes(m.data.sdp.type) || typeof m.data.sdp.sdp !== 'string' || m.data.sdp.sdp.length > 20000)) return;
         if (!m.data.sdp && !m.data.candidate && !m.data.restart && !m.data.hello) return;
         const target = cls.participants.get(m.to);
-        if (target && target.ws && target.ws.readyState === 1) {
+        if (target && target.id !== me.id && target.avJoined && !target.kicked && target.ws && target.ws.readyState === 1) {
           try { target.ws.send(JSON.stringify({ type: 'signal', from: me.id, data: m.data })); } catch (_) {}
         }
         break;
