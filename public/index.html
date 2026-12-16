@@ -431,6 +431,85 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
   .msg,.person,.mascot.celebrate svg,.empty-state .big{animation:none}
   .star-burst{display:none}
 }
+/* ===== persistent board dock: reopen/show always reachable ===== */
+#boardDock{position:fixed;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:58;
+  display:flex;gap:8px;flex-wrap:wrap;max-width:min(94vw,540px);padding:8px;border-radius:999px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:2px solid var(--line);
+  box-shadow:0 14px 36px rgba(20,45,95,.28)}
+body.modal-open #boardDock{display:none!important}
+#boardDock button{min-height:52px;padding:10px 16px;font-size:15px;font-weight:900;border-radius:999px}
+#boardDockShowBtn{background:linear-gradient(135deg,#7c3aed,#a855f7);border-color:#6d28d9;color:#fff}
+#boardDockLockBtn{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;color:#92400e}
+#boardDockLockBtn.on{background:linear-gradient(135deg,#fee2e2,#fecaca);border-color:#ef4444;color:#991b1b}
+@media (max-width:860px){
+  /* clear mobileNav + footer controls, and stay above the bottom panel sheet */
+  #boardDock{bottom:calc(158px + env(safe-area-inset-bottom));left:8px;max-width:calc(100vw - 16px)}
+  #boardDock button{min-height:50px;padding:9px 13px;font-size:14.5px}
+}
+/* ===== stable board top: nothing above the whiteboard changes height ===== */
+#room{height:100dvh;height:100svh} /* svh: mobile URL bar show/hide must not resize the room */
+header.bar{min-height:64px;flex:0 0 auto;flex-wrap:nowrap}
+header.bar .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header.bar .chip,header.bar button{flex:0 0 auto;white-space:nowrap}
+header.bar #clock{flex:0 0 auto;min-width:128px;white-space:nowrap;text-align:center}
+#banner{height:38px;min-height:38px;flex:0 0 auto;line-height:38px;padding:0 12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#banner.hidden{display:block!important;visibility:hidden;background:transparent} /* reserve the strip */
+#scheduleTools{height:60px;min-height:60px;flex:0 0 auto;flex-wrap:nowrap!important;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#scheduleTools::-webkit-scrollbar,#videos::-webkit-scrollbar,.board-tools::-webkit-scrollbar{display:none}
+#scheduleTools>*{flex:0 0 auto;white-space:nowrap}
+#scheduleInfo{min-width:270px}
+section.board-wrap{position:relative}
+#videos{height:92px;flex:0 0 auto;align-items:stretch;overflow-y:hidden;scrollbar-width:none}
+#videos:empty{display:flex}
+#videos:empty::after{content:'🎥 تصویر کلاس اینجا می‌آید';flex:1;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:13.5px;font-weight:700;border:2px dashed var(--line);border-radius:16px;background:rgba(255,255,255,.55)}
+#videos .tile{flex:0 0 150px;height:100%;aspect-ratio:auto}
+#videos .tile.teacher-tile,#videos .tile.screen-tile{flex:0 0 205px;height:100%}
+body.board-hidden #videos{height:auto}
+body.board-hidden .tile{height:auto;aspect-ratio:16/9}
+.board-tools{min-height:68px;flex:0 0 auto;align-content:flex-start;scrollbar-width:none}
+.board-tools button{flex:0 0 auto;white-space:nowrap}
+#lockBoardBtn2{min-width:166px}
+#hideBoardBtn{min-width:176px}
+#boardStatus{min-width:172px;justify-content:center;flex:0 0 auto}
+#boardDockShowBtn{min-width:176px}
+#boardDockLockBtn{min-width:166px}
+#boardMore{position:absolute;left:12px;right:12px;bottom:172px;z-index:62;display:flex;flex-wrap:wrap;gap:8px;
+  align-items:center;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;
+  box-shadow:0 18px 44px rgba(20,45,95,.25);max-height:46dvh;overflow-y:auto}
+#textRow{position:absolute;left:12px;right:12px;bottom:172px;z-index:62;margin-top:0;
+  box-shadow:0 18px 44px rgba(20,45,95,.22)}
+.pagebar{min-height:48px;flex:0 0 auto}
+#pageInfo{min-width:112px;text-align:center;white-space:nowrap}
+footer.controls{min-height:68px;flex:0 0 auto}
+@media (min-width:861px) and (max-width:1280px){
+  /* toolbar wraps to two rows at this width: reserve both rows even when board hidden */
+  .board-tools,body.board-hidden .board-tools{min-height:140px}
+}
+@media (max-width:860px){
+  header.bar{min-height:56px;height:56px}
+  header.bar #clock{min-width:104px;font-size:12px}
+  #banner{height:34px;min-height:34px;line-height:34px;font-size:12.5px}
+  #scheduleTools{height:56px;min-height:56px;max-height:56px}
+  #videos{height:78px;max-height:78px}
+  #videos .tile{flex-basis:118px}
+  #videos .tile.teacher-tile,#videos .tile.screen-tile{flex-basis:150px;max-height:none}
+  body.board-hidden #videos{height:auto;max-height:none}
+  body.board-hidden .tile{flex:1 1 100%}
+  .board-tools{min-height:64px;height:64px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+  body.board-hidden .board-tools{min-height:64px}
+  #lockBoardBtn2{min-width:154px}
+  #hideBoardBtn{min-width:164px}
+  #boardStatus{min-width:158px}
+  #boardDockShowBtn{min-width:164px}
+  #boardDockLockBtn{min-width:154px}
+  #boardMore{position:fixed;left:8px;right:8px;bottom:calc(236px + env(safe-area-inset-bottom));max-height:min(52dvh,calc(100dvh - 270px))}
+  #textRow{left:10px;right:10px;bottom:calc(236px + env(safe-area-inset-bottom))}
+  #mobileNav{min-height:60px}
+  footer.controls{min-height:66px}
+}
 </style>
 </head>
 <body>
@@ -567,7 +646,8 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
         <button onclick="undoBoard()">↩️ برگردان</button>
         <button id="moveBtn" onclick="toggleMoveMode()">✋ جابه‌جایی صفحه</button>
         <button id="moreBtn" onclick="toggleBoardMore()" aria-expanded="false">🧰 ابزار بیشتر</button>
-        <div id="boardMore" class="hidden">
+      </div>
+      <div id="boardMore" class="hidden">
           <button data-tool="line" onclick="setTool('line')">📏 خط</button>
           <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
           <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
@@ -581,7 +661,6 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
           <input type="range" id="penSize" min="1" max="40" value="6" oninput="penSizeChanged()" aria-label="ضخامت قلم">
           <span id="penPreview"><span id="penDot"></span></span>
           <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">🗑️ پاک‌کردن تخته</button>
-        </div>
       </div>
       <div id="textRow" class="hidden">
         <input id="boardText" maxlength="120" placeholder="متن روی تخته را بنویس…">
@@ -645,6 +724,10 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
     <button id="leaveBtn" onclick="leaveRoom()">🚪 خروج از کلاس</button>
     <button id="endBtn" class="danger hidden" onclick="endSession()">⛔ پایان جلسه برای همه</button>
   </footer>
+  <div id="boardDock" class="hidden" role="group" aria-label="کنترل تخته">
+    <button id="boardDockShowBtn" onclick="toggleBoardVisibility()" aria-expanded="true">🙈 پنهان کردن تخته</button>
+    <button id="boardDockLockBtn" class="hidden" onclick="toggleBoardLock()">🔒 بستن تخته</button>
+  </div>
 </div>
 
 <div id="filePreview" class="hidden" role="dialog" aria-label="نمایش فایل">
@@ -673,7 +756,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
       <li>کلاس‌های اول تا ششم از قبل آماده‌اند و لازم نیست کلاس بسازی. لینک همان پایه را در گروه بچه‌ها بفرست؛ برای هر پایه فقط یک لینک هست و همه درس‌ها در همان کلاس برگزار می‌شود. <b>رمز معلم</b> را نگه دار و به بچه‌ها نده.</li>
       <li>در بخش «حاضرین» اسم و ساعت ورود همه را می‌بینی و می‌توانی گزارش حضور و غیاب را دانلود کنی.</li>
       <li>وقتی دانش‌آموزی دست بلند کرد، با دکمه «باز کردن صدا» میکروفونش را باز و با «بستن صدا» قطع کن.</li>
-      <li>با دکمه «بستن تخته» نوشتن دانش‌آموزها روی تخته را می‌بندی و با «باز کردن تخته» دوباره بازش می‌کنی؛ دکمه «پنهان کردن تخته» هم تخته را از صفحه جمع می‌کند تا تصویر بزرگ‌تر شود. می‌توانی ورود به کلاس و گفتگو را هم قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
+      <li>با دکمه «بستن تخته» نوشتن دانش‌آموزها روی تخته را می‌بندی و با «باز کردن تخته» دوباره بازش می‌کنی؛ دکمه «پنهان کردن تخته» هم تخته را از صفحه جمع می‌کند تا تصویر بزرگ‌تر شود؛ دکمه‌های شناور «نشان دادن تخته» و «باز کردن تخته» همیشه روی صفحه می‌مانند تا هر وقت خواستی تخته را برگردانی. دکمه برگشت گوشی هم اول پنجره یا بخش باز را می‌بندد و برای خروج از کلاس از تو می‌پرسد. می‌توانی ورود به کلاس و گفتگو را هم قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
       <li>در «مدیریت کلاس» می‌توانی دانش‌آموز را تصادفی انتخاب کنی، همه دست‌ها را پایین بیاوری، از گفتگو خروجی بگیری یا گفتگو را پاک کنی؛ کنار هر پیام هم دکمه «سنجاق» هست تا پیام مهم بالای گفتگو بماند.</li>
       <li>«خروج از کلاس» برای معلم یعنی خروج موقت؛ کلاس باز می‌ماند و با رمز معلم می‌توانی برگردی.</li>
       <li>برای صدا و تصویر خودت هم باید به مرورگر اجازه میکروفون و دوربین بدهی.</li>
@@ -739,6 +822,66 @@ function togglePw(){ const i=$('tPin'); i.type=i.type==='password'?'text':'passw
 function deviceId(){ let d=localStorage.getItem('niayesh2-device');
   if(!d){ d=(crypto.randomUUID?crypto.randomUUID():'d'+Date.now()+Math.random().toString(16).slice(2));
     localStorage.setItem('niayesh2-device',d); } return d; }
+// ===== phone back button: close layers first, never exit classroom by accident =====
+// One guard history entry is kept while in a form/classroom. Each back press
+// consumes it, closes the topmost layer, and re-pushes it while still protected.
+// At the home grade list no guard is kept, so back exits normally.
+function navBackAction(s){
+  if(s.endedModal) return 'retry-entry';
+  if(s.guide||s.filePreview||s.createdModal) return 'close-modal';
+  if(s.teacherSheet||s.boardMore) return 'close-sheet';
+  if(s.sheetOpen) return 'close-panel';
+  if(s.inRoom&&s.boardHidden) return 'show-board';
+  if(s.inRoom&&s.desktopTab&&s.desktopTab!=='people') return 'classroom-tab';
+  if(s.inRoom) return 'confirm-exit';
+  if(s.homeForm) return 'grade-list';
+  return 'exit';
+}
+let navGuard=false;
+function ensureNavGuard(){
+  if(navGuard) return;
+  try{ history.pushState({niayeshGuard:true},'',location.href); navGuard=true; }catch(_){}
+}
+function navState(){
+  const vis=id=>{ const e=$(id); return !!e&&!e.classList.contains('hidden'); };
+  return { endedModal:vis('endedModal'), guide:vis('guideModal'), filePreview:vis('filePreview'),
+    createdModal:vis('createdModal'), teacherSheet:vis('teacherSheet'), boardMore:vis('boardMore'),
+    sheetOpen:document.body.classList.contains('sheet-open'), inRoom:vis('room'),
+    boardHidden:boardHidden, desktopTab:window.innerWidth>860?activeTab:null,
+    homeForm:vis('formJoin')||vis('formTeacher')||vis('adminBox') };
+}
+window.addEventListener('popstate',e=>{
+  if(e.state&&e.state.niayeshGuard){ navGuard=true; return; } // forward onto the guard: stay put
+  navGuard=false;
+  const st=navState(), action=navBackAction(st);
+  if(action==='close-modal'){
+    closeGuide(); closeFilePreview();
+    const cm=$('createdModal'); if(cm) cm.classList.add('hidden');
+    if(st.inRoom||st.homeForm) ensureNavGuard();
+  }else if(action==='close-sheet'){
+    const sh=$('teacherSheet'); if(sh) sh.classList.add('hidden');
+    const bm=$('boardMore'); if(bm) bm.classList.add('hidden');
+    const mb=$('moreBtn'); if(mb) mb.setAttribute('aria-expanded','false');
+    ensureNavGuard();
+  }else if(action==='close-panel'){
+    document.body.classList.remove('sheet-open');
+    document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav==='board'));
+    ensureNavGuard(); // board stays as-is (hidden board keeps its dock show button)
+  }else if(action==='show-board'){
+    setBoardHidden(false); ensureNavGuard();
+  }else if(action==='classroom-tab'){
+    panelTab('people'); ensureNavGuard();
+  }else if(action==='confirm-exit'){
+    if(confirm(isTeacher()?'از کلاس خارج می‌شوی؟ کلاس برای بچه‌ها باز می‌ماند.':'از کلاس خارج می‌شوی؟')) leaveRoom(true);
+    else ensureNavGuard();
+  }else if(action==='retry-entry'){
+    location.href=location.pathname;
+  }else if(action==='grade-list'){
+    showGradeList(); // no re-push: next back exits from home normally
+  }else{
+    history.back(); // home grade list: allow leaving the site
+  }
+});
 // ===== home: fixed grade classes =====
 let GRADES=[];
 async function loadGrades(){
@@ -774,9 +917,9 @@ function pickGrade(slug){
     btn.disabled=true; btn.textContent='این لینک کلاس درست نیست';
     $('joinStatus').textContent='لینک کلاس را از مدرسه دوباره بگیر؛ هر پایه لینک جدا دارد.';
     $('homeErr').textContent='';
-    return;
+    ensureNavGuard(); return;
   }
-  updateWaiting(slug);
+  ensureNavGuard(); updateWaiting(slug);
   setTimeout(()=>$('joinName').focus(),50);
 }
 let waitTimer=null;
@@ -814,11 +957,14 @@ async function updateWaiting(slug){
   }
   tick(); waitTimer=setInterval(tick,1000);
 }
-function backToGrades(){
-  if(location.pathname.startsWith('/class/')){ location.href='/'; return; }
+function showGradeList(){
   clearInterval(waitTimer);
   $('formJoin').classList.add('hidden'); $('formTeacher').classList.add('hidden'); $('adminBox').classList.add('hidden');
   $('gradeList').classList.remove('hidden'); $('homeActions').classList.remove('hidden'); $('homeErr').textContent=''; loadGrades();
+}
+function backToGrades(){
+  if(location.pathname.startsWith('/class/')){ location.href='/'; return; }
+  showGradeList();
 }
 const TEACHER_GRADE_LABELS={grade1:'کلاس اول',grade2:'کلاس دوم',grade3:'کلاس سوم',grade4:'کلاس چهارم',grade5:'کلاس پنجم',grade6:'کلاس ششم'};
 function selectTeacherGrade(slug){
@@ -837,9 +983,9 @@ function showTeacher(slug){ $('gradeList').classList.add('hidden'); $('formJoin'
   $('adminBox').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('formTeacher').classList.remove('hidden');
   selectTeacherGrade(TEACHER_GRADE_LABELS[slug]?slug:($('tCode').value||'grade1'));
   const tn=localStorage.getItem('niayesh2-teacher-name'); if(tn&&!$('tName').value) $('tName').value=tn;
-  window.scrollTo({top:0}); }
+  ensureNavGuard(); window.scrollTo({top:0}); }
 function showAdmin(){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
-  $('formTeacher').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('adminBox').classList.remove('hidden'); }
+  $('formTeacher').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('adminBox').classList.remove('hidden'); ensureNavGuard(); }
 async function adminLogin(e){ e.preventDefault();
   try{
     const d=await api('/api/admin',{method:'POST',body:JSON.stringify({password:$('adminPw').value})});
@@ -908,14 +1054,16 @@ function enterRoom(d,name){
   $('endBtn').classList.toggle('hidden',!isTeacher());
   $('screenBtn').classList.toggle('hidden',!isTeacher());
   $('leaveBtn').textContent = isTeacher() ? '🚪 خروج موقت معلم' : '🚪 خروج از کلاس';
+  ensureNavGuard(); syncBoardDock();
   initBoard(); connectWS(); startClock(); requestAnimationFrame(syncHeaderH); setTimeout(syncHeaderH,350);
 }
-function toggleTeacherSheet(){ $('teacherSheet').classList.toggle('hidden'); }
+function toggleTeacherSheet(){ const sh=$('teacherSheet'); sh.classList.toggle('hidden');
+  if(!sh.classList.contains('hidden')) ensureNavGuard(); }
 document.addEventListener('click',e=>{ const sh=$('teacherSheet');
   if(sh && !sh.classList.contains('hidden') && !sh.contains(e.target) && e.target.id!=='teacherMenuBtn')
     sh.classList.add('hidden'); });
-function openGuide(){ $('guideModal').classList.remove('hidden'); }
-function closeGuide(){ $('guideModal').classList.add('hidden'); }
+function openGuide(){ $('guideModal').classList.remove('hidden'); document.body.classList.add('modal-open'); ensureNavGuard(); }
+function closeGuide(){ $('guideModal').classList.add('hidden'); document.body.classList.remove('modal-open'); }
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   closeGuide(); closeFilePreview();
@@ -926,7 +1074,7 @@ $('guideModal').addEventListener('click',e=>{ if(e.target.id==='guideModal') clo
 let clockInt=null;
 function startClock(){ clearInterval(clockInt); clockInt=setInterval(()=>{ const s=Math.floor((Date.now()-S.startedAt)/1000);
   $('clock').textContent='مدت جلسه: '+faNum(Math.floor(s/60))+':'+faDigits(String(s%60).padStart(2,'0')); },1000); }
-function banner(t){ const b=$('banner'); if(t){b.textContent=t;b.classList.remove('hidden');}else b.classList.add('hidden'); }
+function banner(t){ const b=$('banner'); b.title=t||''; if(t){b.textContent=t;b.classList.remove('hidden');}else{b.textContent='';b.classList.add('hidden');} }
 
 // ===== websocket =====
 let reconnectTimer=null;
@@ -1013,9 +1161,9 @@ function onMsg(m){
     case 'signal': onSignal(m.from,m.data); break;
     case 'kicked': S.intentionalClose=true; stopAV();
       $('endedTitle').textContent='از کلاس خارج شدی'; $('endedText').textContent='معلم تو را از کلاس خارج کرد.';
-      $('endedModal').classList.remove('hidden'); sessionStorage.removeItem('niayesh2-session'); break;
+      $('endedModal').classList.remove('hidden'); document.body.classList.add('modal-open'); sessionStorage.removeItem('niayesh2-session'); break;
     case 'ended': S.ended=true; stopAV();
-      if(!isTeacher()) $('endedModal').classList.remove('hidden');
+      if(!isTeacher()){ $('endedModal').classList.remove('hidden'); document.body.classList.add('modal-open'); }
       else toast('جلسه برای همه پایان یافت. گزارش حضور و غیاب را دانلود کن.');
       sessionStorage.removeItem('niayesh2-session'); break;
   }
@@ -1073,9 +1221,10 @@ function panelTab(t){
   $('panelPoll').classList.toggle('hidden',t!=='poll');
   if(t==='chat') setTimeout(()=>scrollChatBottom(true),30);
   document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===t));
-  if(window.innerWidth<=860) document.body.classList.add('sheet-open');
+  if(window.innerWidth<=860){ document.body.classList.add('sheet-open'); ensureNavGuard(); }
 }
-function togglePanel(){ document.body.classList.toggle('sheet-open'); }
+function togglePanel(){ document.body.classList.toggle('sheet-open');
+  if(document.body.classList.contains('sheet-open')) ensureNavGuard(); }
 const fmtTime=ts=>ts?new Date(ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):'—';
 let attQuery='', attFilter='all';
 function renderPeople(){
@@ -1235,7 +1384,7 @@ function showFilePreview(f){
   const el=document.createElement(isPdf?'iframe':'img');
   el.src=url; if(!isPdf) el.alt=f.name; else el.title=f.name;
   body.appendChild(el);
-  $('filePreview').classList.remove('hidden');
+  $('filePreview').classList.remove('hidden'); ensureNavGuard();
 }
 function closeFilePreview(){ previewFileId=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML=''; }
 async function uploadFile(input){
@@ -1283,8 +1432,8 @@ function renderSettings(){
   for(const id of ['lockBoardBtn','lockBoardBtn2']){ const b=$(id); if(b){ b.classList.toggle('on',locked);
     b.textContent=locked?'🔓 باز کردن تخته':'🔒 بستن تخته'; } }
   const st=$('boardStatus'); if(st){ st.classList.toggle('closed',locked);
-    st.textContent=locked?'🔴 تخته بسته است؛ فقط معلم می‌نویسد':'🟢 تخته باز است؛ همه می‌توانند بنویسند'; }
-  updateChatLock(); updateBoardTouch();
+    st.textContent=locked?'🔴 تخته بسته است':'🟢 تخته باز است'; }
+  updateChatLock(); updateBoardTouch(); syncBoardDock();
 }
 function toggleBoardLock(){ if(!isTeacher()) return; toggleSetting('boardLocked'); }
 let boardHidden=false;
@@ -1294,9 +1443,31 @@ function setBoardHidden(h){
     b.setAttribute('aria-expanded',String(!boardHidden)); b.classList.toggle('on',boardHidden); }
   if(boardHidden){ const m=$('boardMore'); if(m) m.classList.add('hidden'); }
   else requestAnimationFrame(()=>{ resizeBoard(); redrawBoard(); });
+  syncBoardDock();
 }
 function toggleBoardVisibility(){ setBoardHidden(!boardHidden);
-  toast(boardHidden?'تخته پنهان شد؛ برای برگرداندنش «نشان دادن تخته» را بزن.':'تخته برگشت 🖍️'); }
+  toast(boardHidden?'تخته پنهان شد؛ برای برگرداندنش دکمه شناور «نشان دادن تخته» را بزن.':'تخته برگشت 🖍️'); }
+// Teacher always gets the floating dock in-room (hide/show + lock/unlock), so the
+// controls survive panel sheets, scrolling toolbars and home/panel navigation.
+// Students get it only while their board is hidden, to bring it back.
+function boardDockState(s){
+  const visible=!!s.inRoom&&(!!s.isTeacher||!!s.boardHidden);
+  return { visible, showBtn:visible, lockBtn:!!s.inRoom&&!!s.isTeacher };
+}
+function syncBoardDock(){
+  const dock=$('boardDock'); if(!dock) return;
+  const roomEl=$('room');
+  const st=boardDockState({inRoom:!!roomEl&&!roomEl.classList.contains('hidden'),
+    isTeacher:isTeacher(), boardHidden:boardHidden});
+  dock.classList.toggle('hidden',!st.visible);
+  const sb=$('boardDockShowBtn');
+  sb.classList.toggle('hidden',!st.showBtn);
+  sb.textContent=boardHidden?'👁️ نشان دادن تخته':'🙈 پنهان کردن تخته';
+  sb.setAttribute('aria-expanded',String(!boardHidden)); sb.classList.toggle('on',boardHidden);
+  const lb=$('boardDockLockBtn'), locked=!!S.settings.boardLocked;
+  lb.classList.toggle('hidden',!st.lockBtn);
+  lb.textContent=locked?'🔓 باز کردن تخته':'🔒 بستن تخته'; lb.classList.toggle('on',locked);
+}
 function starBurst(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const icons=['⭐','🌟','🎉','💛','🩵'];
@@ -1324,11 +1495,12 @@ function syncHandBtn(){
 function toggleHand(){ S.hand=!S.hand; syncHandBtn();
   const mine=S.participants.find(p=>p.id===S.meId); if(mine) mine.hand=S.hand; syncHandBtn();
   send({type:'hand',up:S.hand}); if(S.hand) starBurst(); }
-function leaveRoom(){
+function leaveRoom(skipConfirm){
   if(isTeacher()){
-    if(!confirm('خروج موقت معلم؟ کلاس باز می‌ماند و بچه‌ها داخل می‌مانند. برای پایان جلسه دکمه قرمز را بزن.')) return;
+    if(!skipConfirm&&!confirm('خروج موقت معلم؟ کلاس باز می‌ماند و بچه‌ها داخل می‌مانند. برای پایان جلسه دکمه قرمز را بزن.')) return;
     send({type:'teacher-leave'});
   }
+  const dock=$('boardDock'); if(dock) dock.classList.add('hidden');
   S.intentionalClose=true; stopAV();
   if(S.ws) try{S.ws.close();}catch(_){}
   sessionStorage.removeItem('niayesh2-session');
@@ -1354,7 +1526,8 @@ function toggleMoveMode(){ moveMode=!moveMode;
   $('moveBtn').textContent=moveMode?'✏️ نوشتن روی تخته':'✋ جابه‌جایی صفحه';
   $('moveBtn').classList.toggle('on',moveMode); updateBoardTouch(); }
 function toggleBoardMore(){ const m=$('boardMore'); m.classList.toggle('hidden');
-  $('moreBtn').setAttribute('aria-expanded',String(!m.classList.contains('hidden'))); }
+  $('moreBtn').setAttribute('aria-expanded',String(!m.classList.contains('hidden')));
+  if(!m.classList.contains('hidden')) ensureNavGuard(); }
 function setThickness(v){ $('penSize').value=v; penSizeChanged();
   document.querySelectorAll('[data-thick]').forEach(b=>b.classList.toggle('on',Number(b.dataset.thick)===v)); }
 let boardInited=false;
@@ -1371,7 +1544,7 @@ function initBoard(){
   cv.addEventListener('pointercancel',boardUp);
 }
 function setTool(t){ tool=t; moveMode=false; $('moveBtn').textContent='✋ جابه‌جایی صفحه'; $('moveBtn').classList.remove('on');
-  document.querySelectorAll('#boardTools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+  document.querySelectorAll('#room [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
   $('textRow').classList.toggle('hidden',t!=='text');
   if(t==='text') setTimeout(()=>$('boardText').focus(),50);
   updateBoardTouch(); }
