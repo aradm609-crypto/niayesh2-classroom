@@ -258,6 +258,166 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
+
+/* ===== UX review fixes ===== */
+:focus-visible{outline:3px solid var(--brand2);outline-offset:2px}
+.person,.msg{animation:none!important}
+#board{touch-action:pan-y}
+#board.drawing{touch-action:none}
+.scroll-hint{text-align:center;color:var(--muted);font-size:13px;padding:6px}
+.swatch{width:44px!important;height:44px!important;flex:0 0 44px}
+#boardMore{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px}
+#boardMore.hidden{display:none!important}
+.thick-btns{display:flex;gap:6px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-inline-end:56px}
+.pw-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);min-height:42px;border:none;background:transparent;font-size:18px}
+.field-hint{font-size:13px;color:var(--muted);margin-top:5px}
+.field-err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:5px;font-weight:700}
+.att-tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.att-tools input{flex:1 1 160px;min-height:48px}
+.att-tools select{flex:0 1 150px;width:auto;min-height:48px}
+.person{padding:8px 11px;margin-bottom:7px}
+.person .acts button{min-height:44px}
+.chat-badge{display:inline-block;min-width:20px;background:var(--bad);color:#fff;border-radius:999px;
+  font-size:12px;padding:0 6px;margin-inline-start:4px;vertical-align:middle}
+#teacherSheet{position:absolute;top:calc(100% + 6px);inset-inline-end:10px;z-index:60;background:#fff;color:var(--ink);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 44px rgba(20,45,95,.25);padding:12px;
+  display:flex;flex-direction:column;gap:8px;min-width:min(320px,92vw)}
+#teacherSheet.hidden{display:none!important}
+#teacherSheet button{background:#f1f6ff;color:var(--ink);border-color:var(--line);text-align:right;min-height:48px}
+header.bar{position:relative}
+#textRow{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);
+  border-radius:14px;padding:8px;margin-top:8px}
+#textRow.hidden{display:none!important}
+#textRow input{flex:1}
+body.kb-open footer.controls{display:none!important}
+@media (max-width:860px){
+  .board-tools{position:static!important}
+  .panel-tabs{position:static!important}
+  #boardBox{height:clamp(320px,52dvh,520px);min-height:320px}
+  .tile.teacher-tile{flex:0 0 86vw;aspect-ratio:16/9}
+  #teacherSheet{position:fixed;left:10px;right:10px;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));
+    max-height:62dvh;overflow-y:auto}
+}
+
+/* ===== expert redesign: stage-first app shell ===== */
+#mobileNav{display:none}
+.tile video{object-fit:contain;background:#0f172a}
+.tile.teacher-tile,.tile.screen-tile{flex:0 0 min(520px,72vw);aspect-ratio:16/9}
+#boardBox:fullscreen{background:#fff;border:none;border-radius:0}
+#boardBox:fullscreen #board{width:100%;height:100%}
+#filePreview{position:fixed;inset:0;z-index:70;background:rgba(10,18,36,.88);display:flex;flex-direction:column}
+#filePreview.hidden{display:none!important}
+#filePreview .fp-head{display:flex;align-items:center;gap:10px;color:#fff;padding:10px 14px;font-weight:800}
+#filePreview .fp-head .spacer{flex:1}
+#filePreview .fp-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px 14px}
+#filePreview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#fff}
+#filePreview iframe{width:100%;height:100%;border:none;border-radius:10px;background:#fff}
+.sched-presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media (max-width:860px){
+  html,body{height:100%}
+  body.in-room{overflow:hidden}
+  #room{height:100dvh;min-height:0;display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}
+  header.bar{position:static;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:7px 9px}
+  header.bar .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.bar button{flex:0 0 auto}
+  #banner{flex:0 0 auto}
+  #scheduleTools{flex:0 0 auto;max-height:34dvh;overflow-y:auto}
+  main.stage{flex:1 1 auto;min-height:0;display:block;position:relative;overflow:hidden}
+  section.board-wrap{height:100%;display:flex;flex-direction:column;padding:8px;gap:6px;overflow:hidden}
+  #videos{flex:0 1 auto;max-height:26dvh;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+  .tile{flex-basis:112px}
+  .tile.teacher-tile,.tile.screen-tile{flex:0 0 78vw;max-height:26dvh}
+  .board-tools{flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:relative}
+  .board-tools button{flex:0 0 auto}
+  #boardMore{position:fixed;left:8px;right:8px;bottom:calc(168px + env(safe-area-inset-bottom));z-index:60;background:#fff;border:1px solid var(--line);
+    border-radius:14px;box-shadow:0 16px 40px rgba(20,45,95,.22);padding:10px;max-height:52dvh;overflow-y:auto}
+  #textRow{flex:0 0 auto;margin-top:0}
+  #boardBox{flex:1 1 auto;height:auto;min-height:0;margin-top:0}
+  .scroll-hint{display:none}
+  .pagebar{flex:0 0 auto;padding:2px 0}
+  aside.panel{position:fixed;left:0;right:0;bottom:0;z-index:55;margin:0;max-height:74dvh;height:74dvh;
+    border-radius:20px 20px 0 0;border:1px solid var(--line);box-shadow:0 -18px 50px rgba(10,25,60,.35);
+    display:flex;flex-direction:column;overflow:hidden;transform:translateY(106%);transition:transform .28s ease;
+    padding-bottom:env(safe-area-inset-bottom)}
+  body.sheet-open aside.panel{transform:translateY(0)}
+  .panel-tabs{display:none}
+  .panel-body{flex:1 1 auto;overflow-y:auto;min-height:0}
+  .chat-send{position:static;flex:0 0 auto}
+  #mobileNav{display:flex;flex:0 0 auto;background:#fff;border-top:1px solid var(--line);
+    padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:4px;z-index:46}
+  #mobileNav button{flex:1;border:none;background:transparent;border-radius:12px;min-height:52px;
+    font-size:12.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 1px}
+  #mobileNav button .ic{font-size:19px;line-height:1}
+  #mobileNav button.on{background:#dbeafe;color:var(--brand)}
+  footer.controls{position:static;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;
+    padding:7px 8px;scrollbar-width:none}
+  footer.controls button{flex:0 0 auto;min-height:50px;padding:9px 13px}
+  body.kb-open #mobileNav{display:none}
+  .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+  #teacherSheet{bottom:calc(168px + env(safe-area-inset-bottom))}
+}
+
+/* ===== board open/close + cute lively polish (Fanotech/Skyroom feel) ===== */
+:root{--ink:#1b2a4a;--muted:#52637d;--line:#d7e2f2;--shadow:0 10px 28px rgba(27,55,110,.13)}
+body{background:linear-gradient(165deg,#e3efff,#f4f8ff 45%,#fff7e0)}
+button{border-radius:999px;border:2px solid var(--line);box-shadow:0 3px 0 rgba(27,55,110,.14),0 6px 14px rgba(27,55,110,.08);
+  transition:transform .16s cubic-bezier(.34,1.8,.5,1),box-shadow .16s,background .16s;font-weight:700;min-height:44px}
+button:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 5px 0 rgba(27,55,110,.14),0 10px 20px rgba(27,55,110,.13)}
+button:active{transform:translateY(2px) scale(.94,.9);box-shadow:0 1px 0 rgba(27,55,110,.16)}
+button.primary{background:linear-gradient(135deg,#2563eb,#0ea5e9);border-color:#1d4ed8;color:#fff}
+button.danger{background:linear-gradient(135deg,#ef4444,#f97316);border-color:#dc2626;color:#fff}
+button.on{background:linear-gradient(135deg,#dbeafe,#cffafe);border-color:var(--brand);color:#1d4ed8}
+.board-big-btn{min-height:52px;padding:10px 18px;font-size:15.5px;font-weight:900}
+#lockBoardBtn2{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;color:#92400e}
+#lockBoardBtn2.on{background:linear-gradient(135deg,#fee2e2,#fecaca);border-color:#ef4444;color:#991b1b}
+#hideBoardBtn{background:linear-gradient(135deg,#ede9fe,#ddd6fe);border-color:#8b5cf6;color:#5b21b6}
+#boardStatus{display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;border:2px dashed #34d399;color:#065f46;
+  border-radius:999px;padding:6px 13px;font-size:13px;font-weight:800;white-space:nowrap}
+#boardStatus.closed{background:#fef2f2;border-color:#f87171;color:#991b1b}
+body.board-hidden #boardBox,body.board-hidden .pagebar,body.board-hidden .scroll-hint,body.board-hidden #textRow{display:none!important}
+body.board-hidden .board-tools>*:not(.board-keep){display:none!important}
+body.board-hidden main.stage{grid-template-columns:1fr minmax(360px,480px)}
+body.board-hidden #videos{flex-wrap:wrap;align-content:flex-start;flex:1}
+body.board-hidden .tile{flex:1 1 300px;max-width:640px}
+.board-tools{border-radius:20px;box-shadow:var(--shadow);padding:8px 10px;gap:8px}
+#boardBox{border-radius:22px;transition:opacity .25s,transform .25s}
+header.bar{background:linear-gradient(90deg,#2563eb,#0ea5e9 60%,#22c55e);color:#fff;border-bottom:none;box-shadow:0 8px 22px rgba(37,99,235,.28)}
+header.bar .title{font-size:17px;font-weight:900}
+header.bar #clock{color:#e0f2fe!important;font-weight:700}
+footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px solid var(--line)}
+#mobileNav button{box-shadow:none;border:none}
+#mobileNav button:active{transform:scale(.9)}
+#mobileNav button.on{background:linear-gradient(135deg,#dbeafe,#fef3c7)}
+.grade-card{border-radius:22px;box-shadow:0 6px 0 rgba(27,55,110,.10),var(--shadow);transition:transform .18s cubic-bezier(.34,1.8,.5,1)}
+.grade-card:hover{transform:translateY(-4px) rotate(-.6deg) scale(1.02)}
+.home-card{border-radius:28px}
+.msg{border-radius:18px 18px 18px 6px;box-shadow:0 3px 10px rgba(27,55,110,.08);animation:msgPop .35s cubic-bezier(.34,1.8,.5,1)}
+.msg.mine{border-radius:18px 18px 6px 18px;background:linear-gradient(135deg,#dbeafe,#cffafe)}
+@keyframes msgPop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+.person{animation:msgPop .3s ease both}
+.empty-state{text-align:center;color:var(--muted);padding:26px 14px;line-height:2}
+.empty-state .big{font-size:42px;display:block;animation:bob 2.6s ease-in-out infinite}
+.version-footer{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
+.mascot.celebrate svg{animation:celebrate .8s cubic-bezier(.34,1.8,.5,1)}
+@keyframes celebrate{0%{transform:none}35%{transform:translateY(-20px) rotate(-6deg) scale(1.1)}70%{transform:translateY(2px) rotate(5deg)}100%{transform:none}}
+.star-burst{position:fixed;z-index:90;pointer-events:none;font-size:22px;animation:starFly 1.1s ease-out forwards}
+@keyframes starFly{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.4);opacity:0}}
+#loading .ring{border-top-color:#f59e0b;border-right-color:#22c55e}
+@media (max-width:860px){
+  body.board-hidden #videos{flex:1 1 auto;max-height:none;overflow-y:auto;align-content:flex-start}
+  body.board-hidden .tile{flex:1 1 100%;max-width:none;aspect-ratio:16/9}
+  body.board-hidden.sheet-open aside.panel{height:88dvh;max-height:88dvh}
+  .board-big-btn{min-height:50px;padding:9px 14px;font-size:14.5px}
+  #boardStatus{font-size:12px;padding:5px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  button,.grade-card{transition:none}
+  button:hover,button:active,.grade-card:hover{transform:none}
+  .msg,.person,.mascot.celebrate svg,.empty-state .big{animation:none}
+  .star-burst{display:none}
+}
 </style>
 </head>
 <body>
@@ -282,22 +442,24 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
     <div id="gradeList">
       <p style="text-align:center;color:var(--muted);margin:4px 0 10px">کلاست را انتخاب کن:</p>
       <div id="grades">
-        <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade4"><div class="gname">کلاس چهارم</div><div class="gstatus" id="status-grade4"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade4'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade4?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade5"><div class="gname">کلاس پنجم</div><div class="gstatus" id="status-grade5"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade5'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade5?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
-        <div class="grade-card" data-grade="grade6"><div class="gname">کلاس ششم</div><div class="gstatus" id="status-grade6"></div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade6'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade6?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade1"><div class="gname">کلاس اول</div><div class="gstatus" id="status-grade1">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade1'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade1?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade2"><div class="gname">کلاس دوم</div><div class="gstatus" id="status-grade2">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade2'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade2?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade3"><div class="gname">کلاس سوم</div><div class="gstatus" id="status-grade3">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade3'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade3?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade4"><div class="gname">کلاس چهارم</div><div class="gstatus" id="status-grade4">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade4'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade4?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade5"><div class="gname">کلاس پنجم</div><div class="gstatus" id="status-grade5">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade5'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade5?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
+        <div class="grade-card" data-grade="grade6"><div class="gname">کلاس ششم</div><div class="gstatus" id="status-grade6">در حال بررسی…</div><div class="gbtns"><button class="primary" onclick="location.href='/class/grade6'">🎒 ورود دانش‌آموز</button><button class="tbtn" onclick="location.href='/class/grade6?teacher=1'">👩‍🏫 ورود معلم</button></div></div>
       </div>
     </div>
 
     <form id="formJoin" class="hidden" onsubmit="return joinClass(event)">
-      <p id="joinTitle" style="text-align:center;font-weight:800;font-size:18px;margin:6px 0"></p>
+      <p id="joinTitle" style="text-align:center;font-weight:900;font-size:22px;margin:6px 0"></p>
+      <p id="joinStatus" style="text-align:center;color:var(--muted);margin:0 0 6px">در حال بررسی وضعیت کلاس…</p>
       <label>نام و نام خانوادگی</label>
       <input id="joinName" placeholder="اسم کاملت را بنویس" required>
+      <div class="field-hint">نام و نام خانوادگی کاملت را بنویس؛ مثلاً «سارا محمدی».</div>
       <input id="joinCode" type="hidden">
       <button class="primary" type="submit">ورود به کلاس</button>
-      <button type="button" class="guide-link" onclick="backToGrades()">بازگشت به انتخاب کلاس</button>
+      <button type="button" class="guide-link" id="joinBack" onclick="backToGrades()">بازگشت به انتخاب کلاس</button>
     </form>
 
     <form id="formTeacher" class="hidden" onsubmit="return teacherJoin(event)">
@@ -308,7 +470,12 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
       <label for="tName">۲) نام معلم</label>
       <input id="tName" placeholder="نام و نام خانوادگی معلم" autocomplete="name" required>
       <label for="tPin">۳) رمز معلم</label>
-      <input id="tPin" type="password" maxlength="128" placeholder="رمز معلم را وارد کن" autocomplete="current-password" required>
+      <div class="pw-wrap">
+        <input id="tPin" type="password" maxlength="128" placeholder="رمز معلم را وارد کن" autocomplete="current-password" required>
+        <button type="button" class="pw-eye" id="tPinEye" aria-label="نمایش رمز" onclick="togglePw()">👁️</button>
+      </div>
+      <div class="field-hint">رمز معلم همین کلاس یا رمز اصلی مدرسه را وارد کن.</div>
+      <div class="field-err" id="tPinErr" role="alert"></div>
       <button class="primary" type="submit">ورود و شروع جلسه</button>
       <button type="button" class="guide-link" onclick="backToGrades()">بازگشت به انتخاب کلاس</button>
     </form>
@@ -330,6 +497,7 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
 
     <div class="err" id="homeErr"></div>
     <button class="guide-link" onclick="openGuide()">راهنمای استفاده از کلاس مجازی</button>
+    <div class="version-footer">کلاس مجازی نیایش دو 🌈 نسخه ۲٫۰</div>
   </div>
 </div>
 
@@ -340,12 +508,13 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
     <button class="chip" id="codeChip" title="کپی لینک کلاس" onclick="copyCode()">🔗 لینک کلاس</button>
     <span id="clock" style="color:var(--muted);font-size:13px"></span>
     <span class="spacer"></span>
-    <span id="teacherTools" class="hidden">
+    <button id="teacherMenuBtn" class="hidden" onclick="toggleTeacherSheet()">⚙️ مدیریت کلاس</button>
+    <span id="teacherSheet" class="hidden">
       <button onclick="copyJoinLink()">🔗 کپی لینک ورود بچه‌ها</button>
       <button onclick="shareJoinLink()">📤 اشتراک‌گذاری لینک</button>
       <button id="lockEntryBtn" onclick="toggleSetting('entryLocked')">قفل ورود</button>
       <button id="lockChatBtn" onclick="toggleSetting('chatLocked')">بستن گفتگو</button>
-      <button id="lockBoardBtn" onclick="toggleSetting('boardLocked')">قفل تخته</button>
+      <button id="lockBoardBtn" onclick="toggleBoardLock()">🔒 بستن تخته</button>
       <button onclick="downloadAttendance()">📋 گزارش حضور و غیاب</button>
     </span>
     <button onclick="openGuide()">❓ راهنما</button>
@@ -356,7 +525,12 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
     <label style="margin:0">شروع</label><input type="datetime-local" lang="fa" id="schedStart" style="width:auto;padding:6px">
     <label style="margin:0">پایان</label><input type="datetime-local" lang="fa" id="schedEnd" style="width:auto;padding:6px">
     <button onclick="setSchedule()">✅ ثبت ساعت</button>
-    <button class="primary" onclick="startNow()">▶️ شروع کلاس همین حالا</button>
+    <span class="sched-presets">
+      <button class="primary" onclick="startNow()">▶️ همین حالا</button>
+      <button onclick="schedulePreset(15)">شروع تا ۱۵ دقیقه</button>
+      <button onclick="schedulePreset(30)">شروع تا ۳۰ دقیقه</button>
+      <button onclick="schedulePreset(60)">شروع تا ۶۰ دقیقه</button>
+    </span>
     <span id="scheduleInfo" style="color:var(--muted)"></span>
   </div>
 
@@ -364,35 +538,49 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
     <section class="board-wrap">
       <div id="videos"></div>
       <div class="board-tools" id="boardTools">
+        <button id="lockBoardBtn2" class="hidden board-keep board-big-btn" onclick="toggleBoardLock()">🔒 بستن تخته</button>
+        <button id="hideBoardBtn" class="board-keep board-big-btn" onclick="toggleBoardVisibility()" aria-expanded="true">🙈 پنهان کردن تخته</button>
+        <span id="boardStatus" class="board-keep" role="status">🟢 تخته باز است</span>
         <button data-tool="pen" class="on" onclick="setTool('pen')">✏️ قلم</button>
         <button data-tool="eraser" onclick="setTool('eraser')">🧽 پاک‌کن</button>
-        <button data-tool="line" onclick="setTool('line')">📏 خط</button>
-        <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
-        <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
-        <button data-tool="text" onclick="setTool('text')">🔤 متن</button>
-        <span class="sep"></span>
-        <span class="swatches" id="swatches"></span>
-        <span class="sep"></span>
-        <label style="margin:0">🖍️ ضخامت قلم</label>
-        <input type="range" id="penSize" min="1" max="40" value="4" oninput="penSizeChanged()">
-        <span id="penPreview"><span id="penDot"></span></span>
-        <span class="sep"></span>
         <button onclick="undoBoard()">↩️ برگردان</button>
-        <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">🗑️ پاک‌کردن تخته</button>
+        <button id="moveBtn" onclick="toggleMoveMode()">✋ جابه‌جایی صفحه</button>
+        <button id="moreBtn" onclick="toggleBoardMore()" aria-expanded="false">🧰 ابزار بیشتر</button>
+        <div id="boardMore" class="hidden">
+          <button data-tool="line" onclick="setTool('line')">📏 خط</button>
+          <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
+          <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
+          <button data-tool="text" onclick="setTool('text')">🔤 متن</button>
+          <span class="swatches" id="swatches"></span>
+          <span class="thick-btns" role="group" aria-label="ضخامت قلم">
+            <button data-thick="3" onclick="setThickness(3)">نازک</button>
+            <button data-thick="6" class="on" onclick="setThickness(6)">متوسط</button>
+            <button data-thick="12" onclick="setThickness(12)">ضخیم</button>
+          </span>
+          <input type="range" id="penSize" min="1" max="40" value="6" oninput="penSizeChanged()" aria-label="ضخامت قلم">
+          <span id="penPreview"><span id="penDot"></span></span>
+          <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">🗑️ پاک‌کردن تخته</button>
+        </div>
+      </div>
+      <div id="textRow" class="hidden">
+        <input id="boardText" maxlength="120" placeholder="متن روی تخته را بنویس…">
+        <button class="primary" onclick="placeBoardText()">گذاشتن روی تخته</button>
       </div>
       <div id="boardBox"><canvas id="board"></canvas></div>
+      <div class="scroll-hint">برای دیدن حاضرین و گفتگو پایین بکش ↓</div>
       <div class="pagebar">
         <button onclick="changePage(-1)">➡️ صفحه قبل</button>
         <span id="pageInfo">صفحه ۱ از ۱</span>
         <button onclick="changePage(1)">صفحه بعد ⬅️</button>
         <button id="addPageBtn" class="hidden" onclick="addPage()">➕ صفحه جدید</button>
+        <button onclick="toggleBoardFullscreen()">⛶ تمام‌صفحه</button>
       </div>
     </section>
 
     <aside class="panel" id="sidePanel">
       <div class="panel-tabs">
         <button data-tab="people" class="on" onclick="panelTab('people')">👥 حاضرین</button>
-        <button data-tab="chat" onclick="panelTab('chat')">💬 گفتگو</button>
+        <button data-tab="chat" onclick="panelTab('chat')">💬 گفتگو<span id="chatBadge" class="chat-badge hidden"></span></button>
         <button data-tab="files" onclick="panelTab('files')">📁 فایل‌ها</button>
         <button data-tab="poll" onclick="panelTab('poll')">📊 نظرسنجی</button>
         <button id="panelToggle" onclick="togglePanel()">بزرگ‌تر کردن این بخش</button>
@@ -404,23 +592,46 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
         <button class="primary" onclick="sendChat()">📨 ارسال</button>
       </div>
       <div class="panel-body hidden" id="panelFiles"></div>
-      <div class="panel-body hidden" id="panelPoll"></div>
+      <div class="panel-body hidden" id="panelPoll">
+        <div id="pollForm" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px">
+          <b>نظرسنجی جدید</b>
+          <label>سؤال</label><input id="pollQ" placeholder="مثلاً درس امروز چطور بود؟">
+          <label>گزینه‌ها (هر گزینه در یک خط)</label>
+          <input id="pollOpts" placeholder="خوب بود، سخت بود، نفهمیدم">
+          <button class="primary" style="margin-top:8px;width:100%" onclick="createPoll()">شروع نظرسنجی</button>
+        </div>
+        <div id="pollBody"></div>
+      </div>
     </aside>
   </main>
+
+  <nav id="mobileNav" aria-label="بخش‌های کلاس">
+    <button data-nav="board" class="on" onclick="mobileNav('board')"><span class="ic">🖍️</span>تخته</button>
+    <button data-nav="people" onclick="mobileNav('people')"><span class="ic">👥</span>حاضرین</button>
+    <button data-nav="chat" onclick="mobileNav('chat')"><span class="ic">💬</span>گفتگو<span id="chatBadgeNav" class="chat-badge hidden"></span></button>
+    <button data-nav="files" onclick="mobileNav('files')"><span class="ic">📁</span>فایل‌ها</button>
+    <button data-nav="poll" onclick="mobileNav('poll')"><span class="ic">📊</span>نظرسنجی</button>
+  </nav>
 
   <footer class="controls">
     <button id="avBtn" class="primary" onclick="toggleAV()">🎧 وصل شدن به صدا و تصویر</button>
     <button id="micBtn" class="hidden" onclick="toggleMic()">🎙️ میکروفون</button>
     <button id="camBtn" class="hidden" onclick="toggleCam()">📷 دوربین</button>
-    <button id="screenBtn" class="hidden" onclick="toggleScreen()">🖥️ اشتراک صفحه</button>
     <button id="handBtn" onclick="toggleHand()">✋ دست بلند کردن</button>
+    <button id="screenBtn" class="hidden" onclick="toggleScreen()">🖥️ اشتراک صفحه</button>
     <span class="spacer" style="flex:0 0 12px"></span>
     <button id="leaveBtn" onclick="leaveRoom()">🚪 خروج از کلاس</button>
     <button id="endBtn" class="danger hidden" onclick="endSession()">⛔ پایان جلسه برای همه</button>
   </footer>
 </div>
 
-<div id="loading" class="hidden" role="status" aria-live="polite"><div class="ring"></div><div>در حال ورود به کلاس...</div><div class="dots"><i></i><i></i><i></i></div></div>
+<div id="filePreview" class="hidden" role="dialog" aria-label="نمایش فایل">
+  <div class="fp-head"><span id="fpName">فایل</span><span class="spacer"></span>
+    <button onclick="closeFilePreview()">✖️ بستن</button></div>
+  <div class="fp-body" id="fpBody"></div>
+</div>
+
+<div id="loading" class="hidden" role="status" aria-live="polite"><div class="ring"></div><div id="loadingText">در حال ورود به کلاس...</div><button id="loadingRetry" class="hidden" onclick="location.reload()">تلاش دوباره</button><div class="dots"><i></i><i></i><i></i></div></div>
 
 <!-- ===== MODALS ===== -->
 <div id="guideModal" class="modal hidden">
@@ -439,7 +650,7 @@ footer.controls button{min-height:50px;padding:11px 18px;font-weight:800}
       <li>کلاس‌های اول تا ششم از قبل آماده‌اند و لازم نیست کلاس بسازی. لینک همان پایه را در گروه بچه‌ها بفرست؛ برای هر پایه فقط یک لینک هست و همه درس‌ها در همان کلاس برگزار می‌شود. <b>رمز معلم</b> را نگه دار و به بچه‌ها نده.</li>
       <li>در بخش «حاضرین» اسم و ساعت ورود همه را می‌بینی و می‌توانی گزارش حضور و غیاب را دانلود کنی.</li>
       <li>وقتی دانش‌آموزی دست بلند کرد، با دکمه «باز کردن صدا» میکروفونش را باز و با «بستن صدا» قطع کن.</li>
-      <li>می‌توانی ورود به کلاس، گفتگو و تخته را قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
+      <li>با دکمه «بستن تخته» نوشتن دانش‌آموزها روی تخته را می‌بندی و با «باز کردن تخته» دوباره بازش می‌کنی؛ دکمه «پنهان کردن تخته» هم تخته را از صفحه جمع می‌کند تا تصویر بزرگ‌تر شود. می‌توانی ورود به کلاس و گفتگو را هم قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
       <li>«خروج از کلاس» برای معلم یعنی خروج موقت؛ کلاس باز می‌ماند و با رمز معلم می‌توانی برگردی.</li>
       <li>برای صدا و تصویر خودت هم باید به مرورگر اجازه میکروفون و دوربین بدهی.</li>
     </ul>
@@ -482,11 +693,26 @@ const canDraw = () => isTeacher() || S.presenterId===S.meId || !S.settings.board
 function showLoading(on){ const el=$('loading'); if(el) el.classList.toggle('hidden',!on); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3600); }
 async function api(path, opts={}){
-  const r = await fetch(path,{headers:{'Content-Type':'application/json',...(S.token?{'x-token':S.token}:{})},...opts});
-  const data = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(data.error||'خطایی رخ داد.');
-  return data;
+  const ctrl=new AbortController();
+  const wake=setTimeout(()=>{ const t=$('loadingText');
+    if(t && !$('loading').classList.contains('hidden')) t.textContent='سایت در حال بیدار شدن است، کمی صبر کن…'; },5000);
+  const killer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const r = await fetch(path,{headers:{'Content-Type':'application/json',...(S.token?{'x-token':S.token}:{})},signal:ctrl.signal,...opts});
+    const data = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(data.error||'خطایی رخ داد.');
+    return data;
+  }catch(err){
+    if(err.name==='AbortError'){ const b=$('loadingRetry'); if(b) b.classList.remove('hidden');
+      throw new Error('اتصال طول کشید؛ سایت شاید در حال بیدار شدن است. دوباره تلاش کن.'); }
+    throw err;
+  }finally{ clearTimeout(wake); clearTimeout(killer); }
 }
+function togglePw(){ const i=$('tPin'); i.type=i.type==='password'?'text':'password';
+  $('tPinEye').textContent=i.type==='password'?'👁️':'🙈'; i.focus(); }
+function deviceId(){ let d=localStorage.getItem('niayesh2-device');
+  if(!d){ d=(crypto.randomUUID?crypto.randomUUID():'d'+Date.now()+Math.random().toString(16).slice(2));
+    localStorage.setItem('niayesh2-device',d); } return d; }
 // ===== home: fixed grade classes =====
 let GRADES=[];
 async function loadGrades(){
@@ -500,9 +726,13 @@ async function loadGrades(){
 function pickGrade(slug){
   const g=GRADES.find(x=>x.slug===slug);
   $('joinCode').value=slug;
-  $('joinTitle').textContent=g?g.title:slug;
+  $('joinTitle').textContent=g?g.title:(TEACHER_GRADE_LABELS[slug]||slug);
   $('gradeList').classList.add('hidden'); $('formTeacher').classList.add('hidden'); $('adminBox').classList.add('hidden');
+  $('homeActions').classList.add('hidden');
   $('formJoin').classList.remove('hidden');
+  if(location.pathname.startsWith('/class/')) $('joinBack').classList.add('hidden');
+  const savedName=localStorage.getItem('niayesh2-student-name');
+  if(savedName && !$('joinName').value) $('joinName').value=savedName;
   updateWaiting(slug);
   setTimeout(()=>$('joinName').focus(),50);
 }
@@ -515,7 +745,7 @@ async function updateWaiting(slug){
       const d=await api('/api/grades'); GRADES=d.grades;
       const g=GRADES.find(x=>x.slug===slug); if(!g) return;
       const skew=(g.serverNow||Date.now())-Date.now();
-      if(g.entryOpen){ btn.disabled=false; btn.textContent='ورود به کلاس'; $('homeErr').textContent=''; clearInterval(waitTimer); return; }
+      if(g.entryOpen){ btn.disabled=false; btn.textContent='ورود به کلاس'; $('homeErr').textContent=''; $('joinStatus').textContent='● کلاس شروع شده است؛ اسمت را بنویس و وارد شو.'; clearInterval(waitTimer); return; }
       btn.disabled=true;
       if(g.schedule&&g.schedule.startAt){
         const diff=g.schedule.startAt-(Date.now()+skew);
@@ -527,7 +757,7 @@ async function updateWaiting(slug){
           return;
         }
       }
-      btn.textContent='منتظر شروع کلاس توسط معلم...';
+      $('joinStatus').textContent='کلاس هنوز شروع نشده است.'; btn.textContent='منتظر شروع کلاس توسط معلم...';
       $('homeErr').textContent='معلم هنوز کلاس را شروع نکرده است.';
     }catch(_){}
   }
@@ -555,6 +785,7 @@ function normalizeSecretClient(v){ return String(v||'').trim()
 function showTeacher(slug){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
   $('adminBox').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('formTeacher').classList.remove('hidden');
   selectTeacherGrade(TEACHER_GRADE_LABELS[slug]?slug:($('tCode').value||'grade1'));
+  const tn=localStorage.getItem('niayesh2-teacher-name'); if(tn&&!$('tName').value) $('tName').value=tn;
   window.scrollTo({top:0}); }
 function showAdmin(){ $('gradeList').classList.add('hidden'); $('formJoin').classList.add('hidden');
   $('formTeacher').classList.add('hidden'); $('homeActions').classList.add('hidden'); $('adminBox').classList.remove('hidden'); }
@@ -574,8 +805,12 @@ async function adminLogin(e){ e.preventDefault();
 }
 async function joinClass(e){ e.preventDefault(); showLoading(true);
   try{
-    const code=$('joinCode').value.trim(), name=$('joinName').value.trim();
-    const d = await api('/api/classes/'+encodeURIComponent(code)+'/join',{method:'POST',body:JSON.stringify({name})});
+    const code=$('joinCode').value.trim(), name=$('joinName').value.trim().replace(/\s+/g,' ');
+    if(name.split(' ').filter(w=>w.length>=2).length<2){ showLoading(false);
+      $('homeErr').textContent='لطفاً نام و نام خانوادگی کاملت را بنویس؛ مثلاً «سارا محمدی».';
+      $('joinName').focus(); return false; }
+    localStorage.setItem('niayesh2-student-name',name);
+    const d = await api('/api/classes/'+encodeURIComponent(code)+'/join',{method:'POST',body:JSON.stringify({name,deviceId:deviceId()})});
     enterRoom(d,name);
   }catch(err){ showLoading(false); $('homeErr').textContent=err.message; }
   return false;
@@ -584,13 +819,14 @@ async function teacherJoin(e){ e.preventDefault();
   const code=$('tCode').value, name=$('tName').value.trim();
   if(!code){ $('homeErr').textContent='اول کلاس را انتخاب کن.'; return false; }
   if(!name){ $('homeErr').textContent='نام معلم را وارد کن.'; $('tName').focus(); return false; }
+  $('tPinErr').textContent=''; localStorage.setItem('niayesh2-teacher-name',name);
   showLoading(true);
   try{
     const secret=normalizeSecretClient($('tPin').value);
     const d = await api('/api/classes/'+encodeURIComponent(code)+'/teacher-join',{method:'POST',
       body:JSON.stringify({pin:secret,password:secret,name})});
     enterRoom(d,name||'معلم');
-  }catch(err){ showLoading(false); $('homeErr').textContent=err.message; }
+  }catch(err){ showLoading(false); $('tPinErr').textContent=err.message; $('tPin').focus(); }
   return false;
 }
 function joinLink(){ return location.origin + '/class/' + S.code; }
@@ -606,19 +842,26 @@ function syncHeaderH(){ const h=document.querySelector('header.bar'); if(h) docu
 window.addEventListener('resize',syncHeaderH);
 function enterRoom(d,name){
   showLoading(false); window.scrollTo({top:0});
+  clearInterval(waitTimer); document.body.classList.remove('sheet-open'); document.body.classList.add('in-room');
   S.code=d.code; S.token=d.token; S.meId=d.participantId; S.role=d.role; S.name=name; S.startedAt=Date.now();
   sessionStorage.setItem('niayesh2-session',JSON.stringify({code:S.code,token:S.token,meId:S.meId,role:S.role,name}));
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
   $('codeChip').textContent='🔗 لینک کلاس';
-  $('teacherTools').classList.toggle('hidden',!isTeacher());
+  $('teacherMenuBtn').classList.toggle('hidden',!isTeacher()); $('teacherSheet').classList.add('hidden');
   $('scheduleTools').classList.toggle('hidden',!isTeacher());
   $('clearBoardBtn').classList.toggle('hidden',!isTeacher());
+  $('lockBoardBtn2').classList.toggle('hidden',!isTeacher());
+  setBoardHidden(false); starBurst();
   $('addPageBtn').classList.toggle('hidden',!isTeacher());
   $('endBtn').classList.toggle('hidden',!isTeacher());
   $('screenBtn').classList.toggle('hidden',!isTeacher());
   $('leaveBtn').textContent = isTeacher() ? '🚪 خروج موقت معلم' : '🚪 خروج از کلاس';
   initBoard(); connectWS(); startClock(); requestAnimationFrame(syncHeaderH); setTimeout(syncHeaderH,350);
 }
+function toggleTeacherSheet(){ $('teacherSheet').classList.toggle('hidden'); }
+document.addEventListener('click',e=>{ const sh=$('teacherSheet');
+  if(sh && !sh.classList.contains('hidden') && !sh.contains(e.target) && e.target.id!=='teacherMenuBtn')
+    sh.classList.add('hidden'); });
 function openGuide(){ $('guideModal').classList.remove('hidden'); }
 function closeGuide(){ $('guideModal').classList.add('hidden'); }
 let clockInt=null;
@@ -631,7 +874,10 @@ function connectWS(){
   const proto = location.protocol==='https:'?'wss:':'ws:';
   const ws = new WebSocket(proto+'//'+location.host+'/ws?code='+encodeURIComponent(S.code)+'&token='+encodeURIComponent(S.token));
   S.ws=ws;
-  ws.onopen=()=>{ S.reconnectMs=1000; updateBanner(); if(AV.joined) send({type:'av-join'}); };
+  ws.onopen=()=>{ S.reconnectMs=1000; updateBanner(); flushSendQueue();
+    if(pendingChat && $('chatInput').value.trim()===pendingChat){ const t=pendingChat; pendingChat=null;
+      if(send({type:'chat',text:t})) $('chatInput').value=''; }
+    if(AV.joined) send({type:'av-join'}); };
   ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(_){return;} onMsg(m); };
   ws.onclose=ev=>{
     if(S.intentionalClose||S.ended) return;
@@ -641,7 +887,18 @@ function connectWS(){
   };
   ws.onerror=()=>{ try{ws.close();}catch(_){} };
 }
-function send(m){ if(S.ws&&S.ws.readyState===1) S.ws.send(JSON.stringify(m)); }
+const SEND_QUEUE=[]; const QUEUE_TYPES=new Set(['poll-vote','hand','settings','poll-create','poll-close','make-presenter','present-file','set-schedule','start-now','mute-all','allow-mic','kick']);
+let pendingChat=null, lastOfflineToast=0;
+function flushSendQueue(){ while(SEND_QUEUE.length && S.ws && S.ws.readyState===1){
+  try{ S.ws.send(JSON.stringify(SEND_QUEUE.shift())); }catch(_){ break; } } }
+function send(m){
+  if(S.ws&&S.ws.readyState===1){ try{ S.ws.send(JSON.stringify(m)); return true; }catch(_){} }
+  if(m && QUEUE_TYPES.has(m.type) && SEND_QUEUE.length<50){ SEND_QUEUE.push(m);
+    toast('اینترنت قطع است؛ درخواستت نگه داشته شد و وقتی وصل شدی فرستاده می‌شود.'); return false; }
+  if(m && !['ping','board-op','signal','media-state'].includes(m.type) && Date.now()-lastOfflineToast>4000){
+    lastOfflineToast=Date.now(); toast('اینترنت قطع است؛ کمی صبر کن تا دوباره وصل شود.'); }
+  return false;
+}
 setInterval(()=>send({type:'ping'}),25000);
 window.addEventListener('offline',()=>banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...'));
 window.addEventListener('online',()=>{ if(!S.ws||S.ws.readyState>1) connectWS(); });
@@ -650,18 +907,29 @@ function onMsg(m){
   switch(m.type){
     case 'snapshot': applyState(m.state); break;
     case 'presence': S.participants=m.participants; S.teacherAway=m.teacherAway; S.ended=m.ended;
-      renderPeople(); updateBanner(); syncTiles(); break;
-    case 'chat': S.chat.push(m.msg); renderChat(); break;
-    case 'board-op': if(S.board.pages[m.page]){ S.board.pages[m.page].push(m.op); if(m.page===S.board.currentPage) drawOp(m.op); } break;
+      renderPeople(); updateBanner(); syncTiles(); syncHandBtn(); break;
+    case 'chat': S.chat.push(m.msg); if(activeTab!=='chat' && m.msg.from!==S.meId){ unreadChat++; renderChatBadge(); } appendChatMsg(m.msg); break;
+    case 'board-op': if(Array.isArray(S.board.pages[m.page])){ S.board.pages[m.page].push(m.op); if(m.page===S.board.currentPage) drawOp(m.op); }
+      else if(m.page===S.board.currentPage) send({type:'board-request',page:m.page}); break;
+    case 'board-page-data': S.board.pages[m.page]=m.ops||[];
+      if(m.page===S.board.currentPage) redrawBoard(); break;
     case 'board-sync': S.board=m.board; redrawBoard(); pageInfo(); break;
     case 'board-page': S.board.currentPage=m.currentPage;
-      while(S.board.pages.length<m.pageCount) S.board.pages.push([]);
+      while(S.board.pages.length<m.pageCount) S.board.pages.push(null);
+      if(!Array.isArray(S.board.pages[m.currentPage])) send({type:'board-request',page:m.currentPage});
       redrawBoard(); pageInfo(); break;
-    case 'settings': S.settings=m.settings; renderSettings(); toast('تنظیمات کلاس به‌روز شد.'); break;
+    case 'settings': { const wasLocked=S.settings.boardLocked; S.settings=m.settings; renderSettings(); updateBoardTouch();
+      if(wasLocked!==m.settings.boardLocked) toast(m.settings.boardLocked?'🔒 تخته بسته شد؛ دانش‌آموزها نمی‌توانند بنویسند.':'🔓 تخته باز شد؛ دانش‌آموزها می‌توانند بنویسند.');
+      else toast('تنظیمات کلاس به‌روز شد.'); break; }
     case 'schedule': S.schedule=m.schedule; S.entryOpen=m.entryOpen; renderSchedule(); break;
-    case 'presenter': S.presenterId=m.presenterId; renderPeople();
+    case 'presenter': S.presenterId=m.presenterId; renderPeople(); updateBoardTouch(); syncPublish();
       toast(S.presenterId===S.meId?'تو ارائه‌دهنده شدی؛ می‌توانی روی تخته بنویسی.':'ارائه‌دهنده تغییر کرد.'); break;
-    case 'present-file': S.presentedFileId=m.fileId; renderFiles(); break;
+    case 'present-file': S.presentedFileId=m.fileId;
+      if(m.file && !S.files.find(f=>f.id===m.file.id)) S.files.push(m.file);
+      renderFiles();
+      if(m.fileId && !isTeacher()) showFilePreview(S.files.find(f=>f.id===m.fileId));
+      if(!m.fileId) closeFilePreview();
+      break;
     case 'files': S.files=m.files; renderFiles(); break;
     case 'poll': S.poll=m.poll; renderPoll(); break;
     case 'hand-raised': if(isTeacher()) toast(m.name+' دست بلند کرد.'); break;
@@ -686,7 +954,9 @@ function applyState(st){
   S.schedule=st.schedule||{startAt:null,endAt:null}; S.entryOpen=st.entryOpen;
   $('roomTitle').textContent=st.title;
   renderPeople(); renderChat(); renderFiles(); renderPoll(); renderSettings(); renderSchedule();
-  redrawBoard(); pageInfo(); updateBanner();
+  redrawBoard(); pageInfo(); updateBanner(); syncHandBtn();
+  if(!Array.isArray(S.board.pages[S.board.currentPage])) send({type:'board-request',page:S.board.currentPage});
+  if(S.presentedFileId && !isTeacher()) showFilePreview(S.files.find(f=>f.id===S.presentedFileId));
 }
 function updateBanner(){
   if(S.ended) banner('این جلسه پایان یافته است.');
@@ -705,29 +975,56 @@ function setSchedule(){
   toast('ساعت کلاس تنظیم شد.');
 }
 function startNow(){ send({type:'start-now'}); }
+function schedulePreset(minutes){
+  const startAt=Date.now()+minutes*60000;
+  const endAt=(S.schedule.endAt&&S.schedule.endAt>startAt)?S.schedule.endAt:startAt+45*60000;
+  send({type:'set-schedule',startAt,endAt});
+  toast('کلاس تا '+faNum(minutes)+' دقیقه دیگر شروع می‌شود؛ بچه‌ها از آن ساعت می‌توانند وارد شوند.');
+}
 // ===== panels =====
+let activeTab='people', unreadChat=0;
+function renderChatBadge(){ for(const id of ['chatBadge','chatBadgeNav']){ const b=$(id); if(!b) continue;
+  b.textContent=faNum(unreadChat); b.classList.toggle('hidden',!unreadChat); } }
+function mobileNav(t){
+  document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===t));
+  if(t==='board'){ document.body.classList.remove('sheet-open'); if(boardHidden) setBoardHidden(false); return; }
+  panelTab(t);
+}
 function panelTab(t){
+  activeTab=t; if(t==='chat'){ unreadChat=0; renderChatBadge(); }
   document.querySelectorAll('.panel-tabs button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $('panelPeople').classList.toggle('hidden',t!=='people');
   $('panelChat').classList.toggle('hidden',t!=='chat');
   $('chatSend').classList.toggle('hidden',t!=='chat');
   $('panelFiles').classList.toggle('hidden',t!=='files');
   $('panelPoll').classList.toggle('hidden',t!=='poll');
-  if(t==='chat') $('panelChat').scrollTop=1e9;
-  if(window.innerWidth<=860) $('sidePanel').scrollIntoView({behavior:'smooth',block:'start'});
+  if(t==='chat') setTimeout(()=>scrollChatBottom(true),30);
+  document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===t));
+  if(window.innerWidth<=860) document.body.classList.add('sheet-open');
 }
-function togglePanel(){ const p=$('sidePanel'); p.classList.toggle('collapsed');
-  $('panelToggle').textContent=p.classList.contains('collapsed')?'بزرگ‌تر کردن این بخش':'کوچک‌تر کردن این بخش'; }
+function togglePanel(){ document.body.classList.toggle('sheet-open'); }
 const fmtTime=ts=>ts?new Date(ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):'—';
+let attQuery='', attFilter='all';
 function renderPeople(){
-  const list=[...S.participants].sort((a,b)=>(a.role===b.role?0:a.role==='teacher'?-1:1)||a.joinedAt-b.joinedAt);
-  const present=list.filter(p=>p.connected&&!p.kicked).length;
+  const rank=p=>p.hand&&p.connected?0:(p.role==='teacher'?1:(p.connected&&!p.kicked?2:3));
+  let list=[...S.participants].sort((a,b)=>rank(a)-rank(b)||a.joinedAt-b.joinedAt);
+  const studentsPresent=S.participants.filter(p=>p.role==='student'&&p.connected&&!p.kicked).length;
+  if(attQuery) list=list.filter(p=>p.name.includes(attQuery));
+  if(attFilter==='present') list=list.filter(p=>p.connected&&!p.kicked);
+  if(attFilter==='hand') list=list.filter(p=>p.hand&&p.connected);
+  const durTxt=ms=>{ const m=Math.round((ms||0)/60000); return m<1?'کمتر از ۱ دقیقه':faNum(m)+' دقیقه'; };
   $('panelPeople').innerHTML =
-    `<div class="att-summary"><span>👥 حاضرین کلاس</span><span>${faNum(present)} نفر حاضر از ${faNum(list.length)} نفر</span></div>` +
+    `<div class="att-summary"><span>👥 حاضرین کلاس</span><span>دانش‌آموز حاضر: ${faNum(studentsPresent)}</span></div>` +
     (isTeacher()?`<div class="att-actions">
-       <button class="dl" onclick="downloadAttendance()">⬇️ دانلود گزارش حضور و غیاب (اکسل)</button>
-       <button onclick="send({type:'mute-all'})">🔇 بستن صدای همه</button></div>`:'') +
-    list.map(p=>`
+       <button class="dl" data-action="dl-attendance">⬇️ دانلود گزارش حضور و غیاب (اکسل)</button>
+       <button data-action="mute-all">🔇 بستن صدای همه</button></div>`:'') +
+    `<div class="att-tools"><input id="attSearch" placeholder="جستجوی اسم…" value="${esc(attQuery)}">
+       <select id="attFilter" aria-label="پالایه حاضرین">
+         <option value="all"${attFilter==='all'?' selected':''}>همه</option>
+         <option value="present"${attFilter==='present'?' selected':''}>حاضرها</option>
+         <option value="hand"${attFilter==='hand'?' selected':''}>دست بلند کرده</option>
+       </select></div>` +
+    (list.map(p=>`
     <div class="person">
       <span class="dot ${p.connected?'live':''}"></span>
       <span class="pname">${esc(p.name)}
@@ -736,23 +1033,68 @@ function renderPeople(){
       ${p.hand?'<span class="badge hand">✋ دست بلند کرده</span>':''}
       ${p.kicked?'<span class="badge" style="background:#fee2e2;color:var(--bad)">اخراج‌شده</span>':''}</span>
       <span>${p.micOn?'🎙️':'🔇'}${p.camOn?' 📷':''}</span>
-      <span class="meta"><span>🕐 ورود: ${fmtTime(p.joinedAt)}</span><span>⏱️ مدت حضور: ${faNum(Math.round((p.durationMs||0)/60000))} دقیقه</span><span>${p.connected?'✅ حاضر':'🚪 خارج‌شده'}</span></span>
+      <span class="meta"><span>🕐 ورود: ${fmtTime(p.joinedAt)}</span><span>⏱️ مدت حضور: ${durTxt(p.durationMs)}</span><span>${p.connected?'✅ حاضر':'🚪 خارج‌شده'}</span></span>
       ${isTeacher()&&p.role==='student'&&!p.kicked?`<span class="acts">
-        <button onclick="send({type:'allow-mic',id:'${p.id}',allow:${!p.micAllowed}})">${p.micAllowed?'🔇 بستن صدا':'🎙️ باز کردن صدا'}</button>
-        <button onclick="send({type:'make-presenter',id:${S.presenterId===p.id?'null':`'${p.id}'`}})">${S.presenterId===p.id?'لغو ارائه':'⭐ ارائه‌دهنده'}</button>
-        <button onclick="if(confirm('«${esc(p.name)}» از کلاس خارج شود؟'))send({type:'kick',id:'${p.id}'})">🚪 اخراج</button>
+        <button data-action="allow-mic" data-id="${p.id}">${p.micAllowed?'🔇 بستن صدا':'🎙️ باز کردن صدا'}</button>
+        <button data-action="presenter" data-id="${p.id}">${S.presenterId===p.id?'لغو ارائه':'⭐ ارائه‌دهنده'}</button>
+        <button data-action="kick" data-id="${p.id}">🚪 اخراج</button>
       </span>`:''}
-    </div>`).join('') || '<p style="color:var(--muted)">هنوز کسی وارد نشده است.</p>';
+    </div>`).join('') || '<p style="color:var(--muted)">کسی با این مشخصات نیست.</p>');
+  const si=$('attSearch'), sf=$('attFilter');
+  if(si) si.addEventListener('input',()=>{ attQuery=si.value.trim();
+    const pos=si.selectionStart; renderPeople();
+    const n=$('attSearch'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } });
+  if(sf) sf.addEventListener('change',()=>{ attFilter=sf.value; renderPeople(); });
+  updateBoardTouch();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-action]'); if(!b) return;
+  const id=b.dataset.id, p=S.participants.find(x=>x.id===id);
+  if(b.dataset.action==='allow-mic'&&p) send({type:'allow-mic',id,allow:!p.micAllowed});
+  else if(b.dataset.action==='presenter') send({type:'make-presenter',id:S.presenterId===id?null:id});
+  else if(b.dataset.action==='kick'&&p&&confirm('«'+p.name+'» از کلاس خارج شود؟')) send({type:'kick',id});
+  else if(b.dataset.action==='mute-all') send({type:'mute-all'});
+  else if(b.dataset.action==='dl-attendance') downloadAttendance();
+  else if(b.dataset.action==='present-file') send({type:'present-file',fileId:S.presentedFileId===id?null:id});
+  else if(b.dataset.action==='preview-file') showFilePreview(S.files.find(f=>f.id===id));
+  else if(b.dataset.action==='poll-vote') send({type:'poll-vote',pollId:S.poll?S.poll.id:null,index:Number(b.dataset.index)});
+});
+function scrollChatBottom(force){
+  const panel=$('panelChat');
+  panel.scrollTop=panel.scrollHeight;
+}
+function chatMsgEl(m){
+  const d=document.createElement('div');
+  d.className='msg'+(m.from===S.meId?' mine':'');
+  const who=document.createElement('div'); who.className='who';
+  who.textContent=m.name+(m.role==='teacher'?' (معلم)':'')+' — '+fmtTime(m.at);
+  d.appendChild(who); d.appendChild(document.createTextNode(m.text));
+  return d;
+}
+function appendChatMsg(m){
+  const panel=$('panelChat'), log=$('chatLog');
+  const nearBottom = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 180;
+  const es=log.querySelector('.empty-state'); if(es) es.remove();
+  log.appendChild(chatMsgEl(m));
+  while(log.children.length>200) log.removeChild(log.firstChild);
+  if(activeTab==='chat' && (nearBottom || m.from===S.meId)) scrollChatBottom(true);
+}
+function updateChatLock(){
+  const locked=S.settings.chatLocked && !isTeacher();
+  $('chatInput').disabled=locked;
+  $('chatInput').placeholder=locked?'گفتگو توسط معلم بسته شده است':'پیامت را بنویس...';
 }
 function renderChat(){
-  $('chatLog').innerHTML=S.chat.map(m=>`
-    <div class="msg ${m.from===S.meId?'mine':''}"><div class="who">${esc(m.name)}${m.role==='teacher'?' (معلم)':''} — ${fmtTime(m.at)}</div>${esc(m.text)}</div>`).join('');
-  $('panelChat').scrollTop=1e9;
-  $('chatInput').disabled = S.settings.chatLocked && !isTeacher();
-  $('chatInput').placeholder = (S.settings.chatLocked&&!isTeacher()) ? 'گفتگو توسط معلم بسته شده است' : 'پیامت را بنویس...';
+  const log=$('chatLog'); log.innerHTML='';
+  if(!S.chat.length) log.innerHTML='<div class="empty-state"><span class="big">💬</span>هنوز پیامی نیست.<br>اولین پیام را تو بفرست!</div>';
+  for(const m of S.chat) log.appendChild(chatMsgEl(m));
+  updateChatLock();
+  if(activeTab==='chat') scrollChatBottom(true);
 }
 function sendChat(){ const v=$('chatInput').value.trim(); if(!v) return;
-  send({type:'chat',text:v}); $('chatInput').value=''; }
+  if(send({type:'chat',text:v})){ pendingChat=null; $('chatInput').value=''; }
+  else { pendingChat=v; // text stays in the box and auto-sends on reconnect — never lost
+    toast('اینترنت قطع است؛ پیامت پاک نشد و وقتی وصل شدی خودکار فرستاده می‌شود.'); } }
 function renderFiles(){
   const up = isTeacher() ? `<div style="margin-bottom:10px">
       <label style="margin:0 0 4px">گذاشتن فایل برای بچه‌ها (حداکثر ۱۰ مگابایت)</label>
@@ -764,9 +1106,27 @@ function renderFiles(){
       <a href="/api/classes/${S.code}/files/${f.id}?token=${encodeURIComponent(S.token)}" download>${esc(f.name)}</a>
       <span style="color:var(--muted);font-size:12px">${faNum(Math.round(f.size/1024))} کیلوبایت — ${esc(f.by)}</span>
       ${S.presentedFileId===f.id?'<span class="badge">در حال نمایش</span>':''}
-      ${isTeacher()?`<button style="margin-inline-start:auto" onclick="send({type:'present-file',fileId:${S.presentedFileId===f.id?'null':`'${f.id}'`}})">${S.presentedFileId===f.id?'توقف نمایش':'نمایش به کلاس'}</button>`:''}
-    </div>`).join('') || '<p style="color:var(--muted)">هنوز فایلی گذاشته نشده است.</p>');
+      ${previewable(f)?`<button data-action="preview-file" data-id="${f.id}">👁️ پیش‌نمایش</button>`:''}
+      ${isTeacher()?`<button style="margin-inline-start:auto" data-action="present-file" data-id="${f.id}">${S.presentedFileId===f.id?'توقف نمایش':'نمایش به کلاس'}</button>`:''}
+    </div>`).join('') || '<div class="empty-state"><span class="big">📁</span>هنوز فایلی گذاشته نشده است.<br>معلم که فایل بگذارد، اینجا می‌بینی.</div>');
 }
+function previewable(f){
+  if(!f) return false;
+  if(f.mime) return f.mime.startsWith('image/')||f.mime==='application/pdf';
+  return /\.(png|jpe?g|gif|webp|pdf)$/i.test(f.name||'');
+}
+function showFilePreview(f){
+  if(!f||!previewable(f)) return;
+  const url='/api/classes/'+S.code+'/files/'+f.id+'?inline=1&token='+encodeURIComponent(S.token);
+  $('fpName').textContent=f.name;
+  const body=$('fpBody'); body.innerHTML='';
+  const isPdf=(f.mime==='application/pdf')||/\.pdf$/i.test(f.name||'');
+  const el=document.createElement(isPdf?'iframe':'img');
+  el.src=url; if(!isPdf) el.alt=f.name; else el.title=f.name;
+  body.appendChild(el);
+  $('filePreview').classList.remove('hidden');
+}
+function closeFilePreview(){ $('filePreview').classList.add('hidden'); $('fpBody').innerHTML=''; }
 async function uploadFile(input){
   const file=input.files[0]; if(!file) return;
   if(file.size>10*1024*1024){ toast('حجم فایل بیشتر از ۱۰ مگابایت است.'); return; }
@@ -779,26 +1139,22 @@ async function uploadFile(input){
   input.value='';
 }
 function renderPoll(){
-  const form = isTeacher() ? `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px">
-      <b>نظرسنجی جدید</b>
-      <label>سؤال</label><input id="pollQ" placeholder="مثلاً درس امروز چطور بود؟">
-      <label>گزینه‌ها (هر گزینه در یک خط)</label>
-      <input id="pollOpts" placeholder="خوب بود، سخت بود، نفهمیدم">
-      <button class="primary" style="margin-top:8px;width:100%" onclick="createPoll()">شروع نظرسنجی</button>
-    </div>`:'';
-  let body='<p style="color:var(--muted)">نظرسنجی فعالی نیست.</p>';
+  $('pollForm').classList.toggle('hidden',!isTeacher());
+  let body='<div class="empty-state"><span class="big">📊</span>نظرسنجی فعالی نیست.<br>معلم که نظرسنجی بسازد، اینجا رأی می‌دهی.</div>';
   if(S.poll){
+    const countsHidden=!!S.poll.countsHidden;
     const total=S.poll.counts.reduce((a,b)=>a+b,0)||1;
     const myVote=S.poll.votes[S.meId];
     body=`<b>${esc(S.poll.question)}</b> ${S.poll.open?'<span class="badge">باز</span>':'<span class="badge">بسته</span>'}`+
       S.poll.options.map((o,i)=>`
-        <button class="poll-opt" ${S.poll.open?'':'disabled'} onclick="send({type:'poll-vote',index:${i}})">
-          <span class="fill" style="width:${Math.round(S.poll.counts[i]/total*100)}%"></span>
-          <span>${esc(o)} — ${faNum(S.poll.counts[i])} رأی${myVote===i?' ✓':''}</span>
+        <button class="poll-opt" ${S.poll.open?'':'disabled'} data-action="poll-vote" data-index="${i}">
+          <span class="fill" style="width:${countsHidden?0:Math.round(S.poll.counts[i]/total*100)}%"></span>
+          <span>${esc(o)}${countsHidden?'':' — '+faNum(S.poll.counts[i])+' رأی'}${myVote===i?' ✓':''}</span>
         </button>`).join('')+
+      (countsHidden?'<div class="field-hint">نتیجه بعد از بسته شدن نظرسنجی نشان داده می‌شود.</div>':'')+
       (isTeacher()&&S.poll.open?'<button onclick="send({type:\'poll-close\'})">بستن نظرسنجی</button>':'');
   }
-  $('panelPoll').innerHTML=form+body;
+  $('pollBody').innerHTML=body;
 }
 function createPoll(){
   const q=$('pollQ').value.trim();
@@ -807,19 +1163,52 @@ function createPoll(){
   send({type:'poll-create',question:q,options:opts});
 }
 function renderSettings(){
-  const map=[['lockEntryBtn','entryLocked','🔒 قفل ورود'],['lockChatBtn','chatLocked','💬 بستن گفتگو'],['lockBoardBtn','boardLocked','🖍️ قفل تخته']];
+  const map=[['lockEntryBtn','entryLocked','🔒 قفل ورود'],['lockChatBtn','chatLocked','💬 بستن گفتگو']];
   for(const [id,key,label] of map){ const b=$(id); if(b){ b.classList.toggle('on',!!S.settings[key]);
     b.textContent=label+(S.settings[key]?' ✓':''); } }
-  renderChat();
+  const locked=!!S.settings.boardLocked;
+  for(const id of ['lockBoardBtn','lockBoardBtn2']){ const b=$(id); if(b){ b.classList.toggle('on',locked);
+    b.textContent=locked?'🔓 باز کردن تخته':'🔒 بستن تخته'; } }
+  const st=$('boardStatus'); if(st){ st.classList.toggle('closed',locked);
+    st.textContent=locked?'🔴 تخته بسته است؛ فقط معلم می‌نویسد':'🟢 تخته باز است؛ همه می‌توانند بنویسند'; }
+  updateChatLock(); updateBoardTouch();
+}
+function toggleBoardLock(){ if(!isTeacher()) return; toggleSetting('boardLocked'); }
+let boardHidden=false;
+function setBoardHidden(h){
+  boardHidden=!!h; document.body.classList.toggle('board-hidden',boardHidden);
+  const b=$('hideBoardBtn'); if(b){ b.textContent=boardHidden?'👁️ نشان دادن تخته':'🙈 پنهان کردن تخته';
+    b.setAttribute('aria-expanded',String(!boardHidden)); b.classList.toggle('on',boardHidden); }
+  if(boardHidden){ const m=$('boardMore'); if(m) m.classList.add('hidden'); }
+  else requestAnimationFrame(()=>{ resizeBoard(); redrawBoard(); });
+}
+function toggleBoardVisibility(){ setBoardHidden(!boardHidden);
+  toast(boardHidden?'تخته پنهان شد؛ برای برگرداندنش «نشان دادن تخته» را بزن.':'تخته برگشت 🖍️'); }
+function starBurst(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const icons=['⭐','🌟','🎉','💛','🩵'];
+  for(let i=0;i<14;i++){ const el=document.createElement('span'); el.className='star-burst';
+    el.textContent=icons[i%icons.length];
+    el.style.left=(45+Math.random()*10)+'vw'; el.style.top='38vh';
+    el.style.setProperty('--dx',((Math.random()-0.5)*340)+'px');
+    el.style.setProperty('--dy',((Math.random()-0.7)*320)+'px');
+    document.body.appendChild(el); setTimeout(()=>el.remove(),1150); }
+  const m=document.querySelector('.mascot'); if(m){ m.classList.remove('celebrate'); void m.offsetWidth; m.classList.add('celebrate'); }
 }
 function toggleSetting(key){ const next={...S.settings}; next[key]=!next[key];
   S.settings=next; renderSettings(); send({type:'settings',...next}); }
 function downloadAttendance(){
   location.href='/api/classes/'+S.code+'/attendance.csv?token='+encodeURIComponent(S.token);
 }
-function toggleHand(){ S.hand=!S.hand; $('handBtn').classList.toggle('on',S.hand);
+function syncHandBtn(){
+  const mine=S.participants.find(p=>p.id===S.meId);
+  if(mine) S.hand=!!mine.hand;
+  $('handBtn').classList.toggle('on',S.hand);
   $('handBtn').textContent=S.hand?'✋ دست را پایین بیاور':'✋ دست بلند کردن';
-  send({type:'hand',up:S.hand}); }
+}
+function toggleHand(){ S.hand=!S.hand; syncHandBtn();
+  const mine=S.participants.find(p=>p.id===S.meId); if(mine) mine.hand=S.hand; syncHandBtn();
+  send({type:'hand',up:S.hand}); if(S.hand) starBurst(); }
 function leaveRoom(){
   if(isTeacher()){
     if(!confirm('خروج موقت معلم؟ کلاس باز می‌ماند و بچه‌ها داخل می‌مانند. برای پایان جلسه دکمه قرمز را بزن.')) return;
@@ -832,14 +1221,30 @@ function leaveRoom(){
 }
 function endSession(){
   if(!confirm('جلسه برای همه پایان یابد؟')) return;
-  send({type:'end-session'});
+  if(confirm('گزارش حضور و غیاب (اکسل) را همین حالا دانلود می‌کنی؟')){
+    downloadAttendance();
+    setTimeout(()=>send({type:'end-session'}),900);
+  }else send({type:'end-session'});
 }
 // ===== whiteboard =====
 const COLORS=['#17233b','#dc2626','#2563eb','#16a34a','#d97706','#9333ea','#ec4899','#0891b2'];
-let tool='pen', penColor=COLORS[0], drawing=null;
+let tool='pen', penColor=COLORS[0], drawing=null, moveMode=false, pendingTextPos=null;
+const BOARD_W=1200, BOARD_H=900, BOARD_BG='#ffffff'; // 4:3 logical board
+function boardView(){ const cv=$('board'), W=cv.width, H=cv.height;
+  const scale=Math.min(W/BOARD_W,H/BOARD_H);
+  return {scale, ox:(W-BOARD_W*scale)/2, oy:(H-BOARD_H*scale)/2, w:BOARD_W*scale, h:BOARD_H*scale}; }
+function updateBoardTouch(){ const cv=$('board'); if(!cv) return;
+  cv.classList.toggle('drawing', canDraw() && !moveMode); }
+function toggleMoveMode(){ moveMode=!moveMode;
+  $('moveBtn').textContent=moveMode?'✏️ نوشتن روی تخته':'✋ جابه‌جایی صفحه';
+  $('moveBtn').classList.toggle('on',moveMode); updateBoardTouch(); }
+function toggleBoardMore(){ const m=$('boardMore'); m.classList.toggle('hidden');
+  $('moreBtn').setAttribute('aria-expanded',String(!m.classList.contains('hidden'))); }
+function setThickness(v){ $('penSize').value=v; penSizeChanged();
+  document.querySelectorAll('[data-thick]').forEach(b=>b.classList.toggle('on',Number(b.dataset.thick)===v)); }
 function initBoard(){
   $('swatches').innerHTML=COLORS.map(c=>`<button class="swatch ${c===penColor?'on':''}" style="background:${c}" onclick="setColor('${c}')" aria-label="رنگ"></button>`).join('');
-  penSizeChanged(); resizeBoard();
+  penSizeChanged(); resizeBoard(); updateBoardTouch();
   window.addEventListener('resize',resizeBoard);
   window.addEventListener('orientationchange',()=>setTimeout(resizeBoard,250));
   const cv=$('board');
@@ -848,7 +1253,18 @@ function initBoard(){
   cv.addEventListener('pointerup',boardUp);
   cv.addEventListener('pointercancel',boardUp);
 }
-function setTool(t){ tool=t; document.querySelectorAll('#boardTools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t)); }
+function setTool(t){ tool=t; moveMode=false; $('moveBtn').textContent='✋ جابه‌جایی صفحه'; $('moveBtn').classList.remove('on');
+  document.querySelectorAll('#boardTools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+  $('textRow').classList.toggle('hidden',t!=='text');
+  if(t==='text') setTimeout(()=>$('boardText').focus(),50);
+  updateBoardTouch(); }
+function placeBoardText(){
+  if(!canDraw()){ toast('🔒 تخته بسته است؛ معلم باید بازش کند.'); return; }
+  const text=$('boardText').value.trim(); if(!text){ toast('اول متن را بنویس.'); return; }
+  const [x,y]=pendingTextPos||[0.92,0.12];
+  commitOp({kind:'text',x,y,text:text.slice(0,120),color:penColor,size:Math.max(28,Number($('penSize').value)*7)});
+  $('boardText').value=''; pendingTextPos=null;
+}
 function setColor(c){ penColor=c; document.querySelectorAll('.swatch').forEach((b,i)=>b.classList.toggle('on',COLORS[i]===c)); penSizeChanged(); }
 function penSizeChanged(){ const v=Number($('penSize').value);
   const d=$('penDot'); const px=Math.max(2,Math.min(30,v)); d.style.width=px+'px'; d.style.height=px+'px'; d.style.background=penColor; }
@@ -861,75 +1277,110 @@ function resizeBoard(){
 }
 function redrawBoard(){
   const cv=$('board'); if(!cv||!cv.width) return;
-  const ctx=boardCtx(); ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
-  for(const op of (S.board.pages[S.board.currentPage]||[])) drawOp(op);
+  const ctx=boardCtx(), v=boardView();
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#dbe4f0'; ctx.fillRect(0,0,cv.width,cv.height); // letterbox margin
+  ctx.fillStyle=BOARD_BG; ctx.fillRect(v.ox,v.oy,v.w,v.h);
+  ctx.save(); ctx.beginPath(); ctx.rect(v.ox,v.oy,v.w,v.h); ctx.clip();
+  for(const op of (Array.isArray(S.board.pages[S.board.currentPage])?S.board.pages[S.board.currentPage]:[])) drawOp(op);
+  ctx.restore();
 }
 function drawOp(op){
-  const cv=$('board'), ctx=boardCtx(), W=cv.width, H=cv.height;
-  const scale=Math.min(W,H)/600; // size relative to board
+  const cv=$('board'), ctx=boardCtx(), v=boardView();
+  const X=x=>v.ox+x*BOARD_W*v.scale, Y=y=>v.oy+y*BOARD_H*v.scale;
   ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.strokeStyle=op.color; ctx.fillStyle=op.color; ctx.lineWidth=Math.max(1,op.size*scale*2);
+  ctx.beginPath(); ctx.rect(v.ox,v.oy,v.w,v.h); ctx.clip();
+  const logicalSize=(op.size||4)*3; // pen width in logical board units
+  ctx.strokeStyle=op.color; ctx.fillStyle=op.color;
+  ctx.lineWidth=Math.max(1,logicalSize*v.scale);
   if(op.kind==='stroke'){
-    ctx.globalCompositeOperation = op.tool==='eraser' ? 'destination-out' : 'source-over';
-    if(op.tool==='eraser') ctx.lineWidth=Math.max(4,op.size*scale*5);
+    if(op.tool==='eraser'){ ctx.strokeStyle=BOARD_BG; ctx.lineWidth=Math.max(2,logicalSize*3.2*v.scale); }
     ctx.beginPath();
-    op.points.forEach((p,i)=>{ const x=p[0]*W,y=p[1]*H; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
-    if(op.points.length===1) ctx.lineTo(op.points[0][0]*W+0.1,op.points[0][1]*H+0.1);
+    op.points.forEach((pt,i)=>{ const x=X(pt[0]),y=Y(pt[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    if(op.points.length===1) ctx.lineTo(X(op.points[0][0])+0.1,Y(op.points[0][1])+0.1);
     ctx.stroke();
   }else if(op.kind==='shape'){
-    const x1=op.x1*W,y1=op.y1*H,x2=op.x2*W,y2=op.y2*H;
+    const x1=X(op.x1),y1=Y(op.y1),x2=X(op.x2),y2=Y(op.y2);
     ctx.beginPath();
     if(op.shape==='line'){ ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); }
     else if(op.shape==='rect'){ ctx.rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); }
     else { ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2); }
     ctx.stroke();
   }else if(op.kind==='text'){
-    ctx.font='700 '+Math.max(12,op.size*scale*2)+'px Vazirmatn,Tahoma,sans-serif';
-    ctx.textAlign='right'; ctx.fillText(op.text,op.x*W,op.y*H);
+    ctx.font='700 '+Math.max(14,(op.size||36)*v.scale)+'px Tahoma,sans-serif';
+    ctx.textAlign='right'; ctx.fillText(op.text,X(op.x),Y(op.y));
   }
   ctx.restore();
 }
-function boardPos(e){ const r=$('board').getBoundingClientRect();
-  return [ (e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height ]; }
+function boardPos(e){ const cv=$('board'), r=cv.getBoundingClientRect(), v=boardView();
+  const px=(e.clientX-r.left)*(cv.width/r.width), py=(e.clientY-r.top)*(cv.height/r.height);
+  const clamp=n=>Math.min(1,Math.max(0,n));
+  return [ clamp((px-v.ox)/(BOARD_W*v.scale)), clamp((py-v.oy)/(BOARD_H*v.scale)) ]; }
 function boardDown(e){
-  if(!canDraw()){ toast('تخته قفل است؛ فقط معلم یا ارائه‌دهنده می‌تواند بنویسد.'); return; }
-  e.preventDefault(); $('board').setPointerCapture(e.pointerId);
+  if(drawing) return; // one pointer at a time
+  if(moveMode || !canDraw()) return; // let the page scroll
+  e.preventDefault(); try{$('board').setPointerCapture(e.pointerId);}catch(_){}
   const [x,y]=boardPos(e), size=Number($('penSize').value);
   if(tool==='text'){
-    const text=prompt('متن را بنویس:'); if(!text) return;
-    const op={kind:'text',x,y,text:text.slice(0,120),color:penColor,size:Math.max(16,size*4)};
-    commitOp(op); return;
+    pendingTextPos=[x,y];
+    if($('boardText').value.trim()) placeBoardText();
+    else { toast('متن را بنویس و «گذاشتن روی تخته» را بزن.'); $('boardText').focus(); }
+    return;
   }
-  if(tool==='pen'||tool==='eraser') drawing={kind:'stroke',tool,points:[[x,y]],color:penColor,size};
-  else drawing={kind:'shape',shape:tool,x1:x,y1:y,x2:x,y2:y,color:penColor,size};
+  if(tool==='pen'||tool==='eraser') drawing={kind:'stroke',tool,points:[[x,y]],color:penColor,size,
+    strokeId:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+    pointerId:e.pointerId,sent:0,lastSend:0,page:S.board.currentPage};
+  else drawing={kind:'shape',shape:tool,x1:x,y1:y,x2:x,y2:y,color:penColor,size,pointerId:e.pointerId};
+}
+function flushStrokeSegment(force){
+  const d=drawing; if(!d||d.kind!=='stroke') return;
+  const nowMs=performance.now();
+  if(!force && nowMs-d.lastSend<45) return; // stream ~every 45ms
+  if(d.sent>=d.points.length && !force) return;
+  const from=Math.max(0,d.sent-1); // overlap last point so segments join smoothly
+  const seg={kind:'stroke',tool:d.tool,points:d.points.slice(from),color:d.color,size:d.size,strokeId:d.strokeId};
+  d.sent=d.points.length; d.lastSend=nowMs;
+  if(!Array.isArray(S.board.pages[d.page])) S.board.pages[d.page]=[];
+  S.board.pages[d.page].push(seg);
+  send({type:'board-op',page:d.page,op:seg});
 }
 function boardMove(e){
-  if(!drawing) return;
+  if(!drawing||e.pointerId!==drawing.pointerId) return;
   const [x,y]=boardPos(e);
   if(drawing.kind==='stroke'){
     const pts=drawing.points, last=pts[pts.length-1];
     if(Math.hypot(x-last[0],y-last[1])<0.002) return;
     pts.push([x,y]);
     drawOp({...drawing,points:[last,[x,y]]});
+    flushStrokeSegment(false);
   }else{
     drawing.x2=x; drawing.y2=y;
     redrawBoard(); drawOp(drawing);
   }
 }
-function boardUp(){
+function boardUp(e){
   if(!drawing) return;
-  const op=drawing; drawing=null;
+  if(e && e.pointerId!==undefined && e.pointerId!==drawing.pointerId) return;
+  const op=drawing;
+  if(op.kind==='stroke'){ flushStrokeSegment(true); drawing=null; return; }
+  drawing=null;
   if(op.kind==='shape'&&Math.abs(op.x2-op.x1)<0.003&&Math.abs(op.y2-op.y1)<0.003){ redrawBoard(); return; }
   commitOp(op);
 }
+function toggleBoardFullscreen(){
+  const box=$('boardBox');
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else if(box.requestFullscreen) box.requestFullscreen().catch(()=>toast('تمام‌صفحه روی این مرورگر نشد.'));
+  setTimeout(resizeBoard,350);
+}
+document.addEventListener('fullscreenchange',()=>setTimeout(resizeBoard,120));
 function commitOp(op){
   const page=S.board.currentPage;
-  if(!S.board.pages[page]) S.board.pages[page]=[];
+  if(!Array.isArray(S.board.pages[page])) S.board.pages[page]=[];
   S.board.pages[page].push(op); redrawBoard();
   send({type:'board-op',page,op});
 }
-function undoBoard(){ if(!canDraw()){ toast('تخته قفل است.'); return; }
+function undoBoard(){ if(!canDraw()){ toast('🔒 تخته بسته است؛ معلم باید بازش کند.'); return; }
   send({type:'board-undo',page:S.board.currentPage}); }
 function clearBoard(){ if(confirm('تخته این صفحه پاک شود؟')) send({type:'board-clear',page:S.board.currentPage}); }
 function pageInfo(){ $('pageInfo').textContent='صفحه '+faNum(S.board.currentPage+1)+' از '+faNum(S.board.pages.length); }
@@ -937,19 +1388,26 @@ function changePage(d){
   const next=S.board.currentPage+d;
   if(next<0||next>=S.board.pages.length) return;
   if(isTeacher()) send({type:'board-page',page:next});
-  else { S.board.currentPage=next; redrawBoard(); pageInfo(); }
+  else { S.board.currentPage=next;
+    if(!Array.isArray(S.board.pages[next])) send({type:'board-request',page:next});
+    redrawBoard(); pageInfo(); }
 }
 function addPage(){ send({type:'board-page',add:true}); }
 // ===== audio/video (WebRTC mesh, public STUN) =====
-const AV={ joined:false, stream:null, screenStream:null, peers:new Map(), micWanted:false, camWanted:true };
+const AV={ joined:false, stream:null, screenStream:null, peers:new Map(), micWanted:false, camWanted:false,
+  iceQueues:new Map(), restarted:new Set() };
+const canPublishAudio=()=>isTeacher()||micAllowed()||S.presenterId===S.meId;
+const canPublishVideo=()=>isTeacher()||S.presenterId===S.meId;
 const ICE={ iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}] };
 const me=()=>S.participants.find(p=>p.id===S.meId);
 const micAllowed=()=>isTeacher()||(me()&&me().micAllowed);
 
 async function toggleAV(){ AV.joined?stopAV():joinAV(); }
 async function joinAV(){
+  AV.camWanted=isTeacher();
   try{
-    AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});
+    AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,
+      video:isTeacher()?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}:false});
   }catch(err){
     try{ AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); }
     catch(_){
@@ -991,8 +1449,18 @@ function toggleMic(){
   if(!micAllowed()){ toast('میکروفونت قفل است؛ دست بلند کن تا معلم صدایت را باز کند.'); return; }
   AV.micWanted=!AV.micWanted; applyMicState();
 }
-function toggleCam(){
+async function toggleCam(){
   if(!AV.stream) return;
+  if(!canPublishVideo()){ toast('دوربین دانش‌آموز فقط وقتی ارائه‌دهنده باشی باز می‌شود.'); return; }
+  if(!AV.stream.getVideoTracks().length){
+    try{ const vs=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}});
+      const track=vs.getVideoTracks()[0]; AV.stream.addTrack(track);
+      for(const pc of AV.peers.values()){ const sender=pc.getSenders().find(x=>x.track&&x.track.kind==='video');
+        if(sender) sender.replaceTrack(track); else pc.addTrack(track,AV.stream); }
+      for(const id of AV.peers.keys()) makeOffer(id);
+      addTile(S.meId,S.name+' (تو)',AV.stream,true);
+    }catch(_){ toast('اجازه دوربین داده نشد.'); return; }
+  }
   AV.camWanted=!AV.camWanted;
   AV.stream.getVideoTracks().forEach(t=>t.enabled=AV.camWanted);
   $('camBtn').textContent=AV.camWanted?'📷 دوربین روشن است':'🚫 دوربین بسته است';
@@ -1007,10 +1475,11 @@ function reportMedia(){
 function onMicPermission(m){
   if(m.id!==S.meId&&m.id!=='all') return;
   const p=me(); if(p) p.micAllowed=m.allow;
-  if(m.allow){ toast('معلم صدایت را باز کرد؛ حالا می‌توانی حرف بزنی.');
+  syncTiles();
+  if(m.allow){ toast('معلم صدایت را باز کرد؛ حالا می‌توانی حرف بزنی.'); syncPublish();
     if(!AV.joined){ toast('دکمه «وصل شدن به صدا و تصویر» را بزن و به مرورگر اجازه بده.'); }
     AV.micWanted=true; S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
-  }else toast('معلم صدایت را بست.');
+  }else{ toast('معلم صدایت را بست.'); syncPublish(); }
   applyMicState();
 }
 function addTile(id,name,stream,muted){
@@ -1028,7 +1497,13 @@ function addTile(id,name,stream,muted){
 function syncTiles(){
   for(const p of S.participants){
     const tile=document.getElementById('tile-'+p.id);
-    if(tile) tile.querySelector('.mic').textContent=p.micOn?'🎙':'🔇';
+    if(!tile) continue;
+    tile.querySelector('.mic').textContent=p.micOn?'🎙':'🔇';
+    tile.classList.toggle('teacher-tile',p.role==='teacher');
+    // Receiver-side mute: never play a student whose mic the teacher has not allowed.
+    const v=tile.querySelector('video');
+    if(p.id===S.meId) v.muted=true;
+    else v.muted = (p.role==='student' && !p.micAllowed);
   }
 }
 function peerConn(id){
@@ -1036,14 +1511,45 @@ function peerConn(id){
   if(pc) return pc;
   pc=new RTCPeerConnection(ICE);
   AV.peers.set(id,pc);
-  if(AV.stream) for(const t of AV.stream.getTracks()) pc.addTrack(t,AV.stream);
+  if(AV.stream) for(const t of AV.stream.getTracks()){
+    if(t.kind==='audio' && !canPublishAudio()) continue;   // students publish audio only when allowed/presenter
+    if(t.kind==='video' && !canPublishVideo() && !AV.screenStream) continue;
+    pc.addTrack(t,AV.stream);
+  }
+  if(AV.screenStream && isTeacher()){
+    const st=AV.screenStream.getVideoTracks()[0];
+    if(st && !pc.getSenders().some(x=>x.track===st)) pc.addTrack(st,AV.screenStream);
+  }
   pc.onicecandidate=e=>{ if(e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate}}); };
   pc.ontrack=e=>{
     const p=S.participants.find(x=>x.id===id);
-    addTile(id,p?p.name:'دانش‌آموز',e.streams[0],false);
+    const tile=addTile(id,p?p.name:'دانش‌آموز',e.streams[0],false);
+    if(p&&p.role==='teacher') tile.classList.add('teacher-tile');
+    syncTiles(); // receiver-side mute immediately, before any presence update
   };
-  pc.onconnectionstatechange=()=>{ if(['failed','closed'].includes(pc.connectionState)) closePeer(id); };
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='failed' && !AV.restarted.has(id)){
+      AV.restarted.add(id);
+      try{ pc.restartIce(); }catch(_){}
+      if(S.meId<id) makeOffer(id);
+      else send({type:'signal',to:id,data:{restart:true}});
+    }else if(pc.connectionState==='closed') closePeer(id);
+  };
   return pc;
+}
+function syncPublish(){
+  if(!AV.joined||!AV.stream) return;
+  for(const [id,pc] of AV.peers){
+    let changed=false;
+    for(const t of AV.stream.getTracks()){
+      const allowed=t.kind==='audio'?canPublishAudio():canPublishVideo();
+      const sender=pc.getSenders().find(x=>x.track===t);
+      if(allowed && !sender){ pc.addTrack(t,AV.stream); changed=true; }
+      if(!allowed && sender){ try{pc.removeTrack(sender);}catch(_){} changed=true; }
+    }
+    if(changed) makeOffer(id);
+  }
+  applyMicState();
 }
 async function makeOffer(id){
   if(!AV.joined) return;
@@ -1058,26 +1564,36 @@ function onPeerAvJoin(id){
   if(!AV.joined||id===S.meId) return;
   if(S.meId<id) makeOffer(id); // smaller id offers
 }
+async function flushIceQueue(id,pc){
+  const q=AV.iceQueues.get(id)||[]; AV.iceQueues.delete(id);
+  for(const c of q) await pc.addIceCandidate(c).catch(()=>{});
+}
 async function onSignal(from,data){
   if(!AV.joined||!data) return;
   const pc=peerConn(from);
   try{
+    if(data.restart){ try{pc.restartIce();}catch(_){} makeOffer(from); return; }
     if(data.sdp){
       if(data.sdp.type==='offer'){
         await pc.setRemoteDescription(data.sdp);
+        await flushIceQueue(from,pc);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
         send({type:'signal',to:from,data:{sdp:pc.localDescription}});
       }else if(data.sdp.type==='answer'){
-        if(pc.signalingState!=='stable') await pc.setRemoteDescription(data.sdp);
+        if(pc.signalingState!=='stable'){ await pc.setRemoteDescription(data.sdp); await flushIceQueue(from,pc); }
       }
     }else if(data.candidate){
-      await pc.addIceCandidate(data.candidate).catch(()=>{});
+      if(!pc.remoteDescription){
+        if(!AV.iceQueues.has(from)) AV.iceQueues.set(from,[]);
+        AV.iceQueues.get(from).push(data.candidate);
+      }else await pc.addIceCandidate(data.candidate).catch(()=>{});
     }
   }catch(_){}
 }
 function closePeer(id){
   const pc=AV.peers.get(id);
+  AV.iceQueues.delete(id); AV.restarted.delete(id);
   if(pc){ try{pc.close();}catch(_){} AV.peers.delete(id); }
   const tile=document.getElementById('tile-'+id); if(tile) tile.remove();
 }
@@ -1095,7 +1611,7 @@ async function toggleScreen(){
     if(sender) sender.replaceTrack(track);
     else { pc.addTrack(track,AV.screenStream); }
   }
-  addTile(S.meId,S.name+' (صفحه تو)',AV.screenStream,true);
+  addTile(S.meId,S.name+' (صفحه تو)',AV.screenStream,true).classList.add('teacher-tile','screen-tile');
   $('screenBtn').textContent='⏹️ توقف اشتراک صفحه'; $('screenBtn').classList.add('on');
   // renegotiate with peers that had no video sender
   for(const id of AV.peers.keys()) makeOffer(id);
@@ -1112,23 +1628,36 @@ function stopScreen(){
   $('screenBtn').textContent='🖥️ اشتراک صفحه'; $('screenBtn').classList.remove('on');
 }
 
+if(window.visualViewport){
+  const vv=window.visualViewport, baseH=vv.height;
+  vv.addEventListener('resize',()=>{
+    document.body.classList.toggle('kb-open', baseH-vv.height>150);
+  });
+}
 // ===== init: join link /class/gradeN or ?join=CODE, admin, session restore =====
 (async function init(){
   const pathMatch=location.pathname.match(/^\/class\/([\w-]+)/);
   const q=new URLSearchParams(location.search);
   const joinCode=pathMatch?pathMatch[1]:(q.get('join')||'');
   if(location.pathname==='/admin'){ loadGrades(); showAdmin(); return; }
+  // Session restore first (refresh/disconnect on /class/gradeN too).
+  try{
+    const saved=JSON.parse(sessionStorage.getItem('niayesh2-session')||'null');
+    const intentRole=joinCode?(q.get('teacher')==='1'?'teacher':'student'):null;
+    if(saved&&saved.code&&saved.token&&(!joinCode||saved.code===joinCode)
+       &&(!intentRole||saved.role===intentRole)){
+      S.token=saved.token;
+      const st=await api('/api/classes/'+encodeURIComponent(saved.code)+'/state');
+      if(st && !st.ended){
+        enterRoom({code:saved.code,token:saved.token,participantId:st.me.id,role:st.me.role},st.me.name);
+        loadGrades(); return;
+      }
+      sessionStorage.removeItem('niayesh2-session'); S.token=null;
+    }
+  }catch(_){ sessionStorage.removeItem('niayesh2-session'); S.token=null; }
   if(joinCode && q.get('teacher')==='1'){ showTeacher(joinCode); loadGrades(); return; }
   if(joinCode){ pickGrade(joinCode); loadGrades(); return; }
   loadGrades();
-  try{
-    const saved=JSON.parse(sessionStorage.getItem('niayesh2-session')||'null');
-    if(saved&&saved.code&&saved.token){
-      S.token=saved.token;
-      const st=await api('/api/classes/'+encodeURIComponent(saved.code)+'/state');
-      enterRoom({code:saved.code,token:saved.token,participantId:saved.meId,role:saved.role},saved.name);
-    }
-  }catch(_){ sessionStorage.removeItem('niayesh2-session'); S.token=null; }
 })();
 
 </script>
