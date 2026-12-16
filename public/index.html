@@ -630,6 +630,54 @@ body.board-only.student main.stage{grid-template-columns:minmax(0,1fr)!important
 body.board-only.student .board-tool-row,body.board-only.student .pagebar,
 body.board-only.student #hideBoardBtn{display:none!important}
 #boardOnlyBtn.on{background:linear-gradient(135deg,#16a34a,#059669);color:#fff;border-color:#15803d}
+/* ===== تم بامزه نیایش دو: فقط ظاهر. حذف این بلاک = برگشت به ظاهر قبلی ===== */
+@font-face{font-family:Lalezar;src:url(/fonts/Lalezar-Regular.woff2) format('woff2');font-display:swap}
+body,#home{background-color:#f6f3ff!important;background-image:
+  radial-gradient(at 8% 10%,#ffd6e8 0,transparent 45%),radial-gradient(at 95% 5%,#d9e8ff 0,transparent 48%),
+  radial-gradient(at 90% 95%,#d5f7ec 0,transparent 45%),radial-gradient(at 5% 95%,#fff0c2 0,transparent 45%)!important;
+  background-attachment:fixed!important}
+#room header,#room .topbar{background:linear-gradient(100deg,#7c5cff,#c05cff 50%,#ff6b9d)!important}
+h1,h2,h3,#roomTitle,.gname,.board-big-btn,button.primary{font-family:Lalezar,Vazirmatn,Tahoma,sans-serif!important;font-weight:400}
+button{border-radius:999px!important}
+#micBtn,#camBtn,#handBtn,#screenBtn,#leaveBtn{color:#fff!important;border:0!important;box-shadow:0 8px 20px rgba(80,50,160,.22)!important}
+#micBtn{background:linear-gradient(135deg,#ff6b9d,#ee5a8f)!important}
+#camBtn{background:linear-gradient(135deg,#a66bff,#8854d0)!important}
+#handBtn{background:linear-gradient(135deg,#ffb830,#ff9f1c)!important}
+#screenBtn{background:linear-gradient(135deg,#2ed9a3,#10ac84)!important}
+#leaveBtn{background:linear-gradient(135deg,#54a0ff,#2e86de)!important}
+#micBtn.on,#camBtn.on,#handBtn.on,#screenBtn.on{outline:4px solid #feca57;outline-offset:1px}
+#endBtn{border:0!important}
+#boardBox{border:3px solid #fff!important;border-radius:28px!important;box-shadow:0 12px 36px rgba(124,92,255,.22)!important}
+aside.panel{border-radius:26px!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 12px 36px rgba(124,92,255,.14)!important}
+#mobileNav>*{border-radius:999px!important}
+#mobileNav>*:nth-child(1){background:#ffe3ee!important}
+#mobileNav>*:nth-child(2){background:#fff0c7!important}
+#mobileNav>*:nth-child(3){background:#d9f7ec!important}
+#mobileNav>*:nth-child(4){background:#ddeeff!important}
+#mobileNav>*:nth-child(5){background:#eee2ff!important}
+.grade-card{border-radius:30px!important;border:1px solid #fff!important;box-shadow:0 12px 30px rgba(124,92,255,.14)!important}
+.grade-card:nth-child(6n+1){background:#ffe3ee!important}
+.grade-card:nth-child(6n+2){background:#fff0c7!important}
+.grade-card:nth-child(6n+3){background:#d9f7ec!important}
+.grade-card:nth-child(6n+4){background:#ddeeff!important}
+.grade-card:nth-child(6n+5){background:#eee2ff!important}
+.grade-card:nth-child(6n){background:#ffe5d3!important}
+input,select,textarea{border-radius:999px!important}
+textarea{border-radius:22px!important}
+.modal .box{border-radius:32px!important;border:1px solid #fff!important;box-shadow:0 20px 50px rgba(124,92,255,.2)!important}
+/* گوشی: همه دکمه‌های کلاس یک‌جا و بدون اسکرول افقی */
+@media (max-width:760px){
+  footer.controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;overflow:visible!important;min-height:0!important;height:auto!important;padding:7px 8px!important}
+  footer.controls .spacer{display:none!important}
+  footer.controls button:not(.hidden){min-width:0!important;width:100%!important;min-height:46px!important;padding:5px 4px!important;font-size:11.5px!important;line-height:1.35!important;white-space:normal!important}
+}
+/* ===== اولویت موبایل ===== */
+@media (max-width:760px){
+  #boardBox{width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important;flex:0 0 auto!important;border-width:2px!important;border-radius:20px!important}
+  footer.controls{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:4px!important;padding:6px!important}
+  footer.controls button:not(.hidden){min-height:54px!important;border-radius:20px!important;padding:4px 2px!important;font-size:10px!important}
+  #roomTitle{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:15px!important;line-height:1.3!important;min-width:84px!important}
+}
 </style>
 </head>
 <body>
