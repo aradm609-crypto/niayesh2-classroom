@@ -35,7 +35,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX
 /** code -> class object */
 const classes = new Map();
 // Master teacher password protects the admin view (list of grade links + teacher PINs).
-// CHANGE IT on Render: set env MASTER_TEACHER_PASSWORD. Default below is only for first setup.
+// Set env MASTER_TEACHER_PASSWORD on Render. No default: unset means fail-closed.
 const MASTER_PASSWORD = process.env.MASTER_TEACHER_PASSWORD || process.env.TEACHER_CREATE_PASSWORD || null;
 if (!MASTER_PASSWORD) console.warn('MASTER_TEACHER_PASSWORD is not set: admin and master teacher login are disabled (fail-closed).');
 // Ephemeral secret so grade PINs are unguessable when no master password is configured.
@@ -525,6 +525,10 @@ wss.on('connection', (ws, req) => {
         cls.bannedNames.add(normalizeName(target.name));
         if (target.deviceId) cls.bannedDevices.add(target.deviceId);
         target.tokenHash = null;
+        if (cls.presenterId === target.id) {
+          cls.presenterId = null;
+          broadcast(cls, { type: 'presenter', presenterId: null });
+        }
         if (target.sessionStart) { target.totalMs += now() - target.sessionStart; target.sessionStart = null; }
         target.leftAt = now();
         if (target.ws) { try { target.ws.send(JSON.stringify({ type: 'kicked' })); target.ws.close(4003, 'kicked'); } catch (_) {} }
@@ -596,7 +600,7 @@ wss.on('connection', (ws, req) => {
       case 'make-presenter': {
         if (!isTeacher()) return;
         const target = m.id ? cls.participants.get(m.id) : null;
-        cls.presenterId = target ? target.id : null;
+        cls.presenterId = (target && !target.kicked) ? target.id : null;
         broadcast(cls, { type: 'presenter', presenterId: cls.presenterId });
         broadcastPresence(cls);
         break;
@@ -614,6 +618,12 @@ wss.on('connection', (ws, req) => {
         const startAt = Number(m.startAt) || null, endAt = Number(m.endAt) || null;
         if (startAt && endAt && endAt <= startAt) {
           ws.send(JSON.stringify({type:'notice',text:'ساعت پایان باید بعد از ساعت شروع باشد.'})); return; }
+        if (endAt && endAt <= now()) {
+          ws.send(JSON.stringify({type:'notice',text:'ساعت پایان گذشته است؛ ساعت درستی انتخاب کن.'})); return; }
+        if (startAt && startAt > now() + 7*24*3600e3) {
+          ws.send(JSON.stringify({type:'notice',text:'شروع کلاس را حداکثر تا یک هفته دیگر می‌توان تنظیم کرد.'})); return; }
+        if (startAt && endAt && endAt - startAt > 6*3600e3) {
+          ws.send(JSON.stringify({type:'notice',text:'مدت کلاس حداکثر شش ساعت می‌تواند باشد.'})); return; }
         cls.schedule = { startAt, endAt };
         if (startAt && startAt > now()) cls.entryOpen = false;
         if (startAt && startAt <= now()) cls.entryOpen = true;
@@ -625,6 +635,7 @@ wss.on('connection', (ws, req) => {
         cls.entryOpen = true; cls.sessionActive = true; cls.ended = false; cls.entryLocked = false;
         if (!cls.schedule.startAt || cls.schedule.startAt > now()) cls.schedule.startAt = now();
         if (cls.schedule.endAt && cls.schedule.endAt <= now()) cls.schedule.endAt = null;
+        broadcast(cls, { type: 'settings', settings: { entryLocked: cls.entryLocked, chatLocked: cls.chatLocked, boardLocked: cls.boardLocked } });
         broadcast(cls, { type: 'schedule', schedule: cls.schedule, entryOpen: true, serverNow: now() });
         broadcast(cls, { type: 'notice', text: 'کلاس شروع شد؛ دانش‌آموزها می‌توانند وارد شوند.' });
         break;
