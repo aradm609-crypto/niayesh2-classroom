@@ -99,6 +99,13 @@ aside.panel{background:#fff;border-inline-start:1px solid var(--line);display:fl
 .msg .pin-btn{min-height:32px;padding:1px 9px;font-size:12px;margin-inline-start:6px}
 .priv-label{display:flex;align-items:center;gap:5px;font-size:13px;margin:0;cursor:pointer}
 .priv-label input{width:20px;height:20px}
+.chat-mode-seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:#e8eefc;border:2px solid var(--line);border-radius:999px;padding:4px;vertical-align:middle}
+.chat-mode-seg button{border:none;border-radius:999px;padding:8px 12px;font-size:13px;background:transparent;box-shadow:none;min-height:40px}
+.chat-mode-seg button.on{background:linear-gradient(135deg,var(--brand),#00a6c8);color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(36,86,214,.35)}
+.chat-mode-label{font-size:13px;font-weight:800;margin-inline-end:4px}
+#chatModeStatus{border-radius:14px;padding:8px 12px;margin-bottom:10px;font-size:14px;line-height:1.8;text-align:center;font-weight:700;background:#ecfdf5;border:2px dashed #34d399}
+#chatModeStatus.teacher{background:linear-gradient(135deg,#fae8ff,#e0e7ff);border-color:#a855f7}
+#chatModeStatus.closed{background:#fef2f2;border-color:#f87171}
 .file-row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #eef2f7;font-size:14px}
 .file-row a{color:var(--brand);text-decoration:none;font-weight:600;word-break:break-all}
 .poll-opt{width:100%;text-align:right;margin:6px 0;position:relative;overflow:hidden}
@@ -519,7 +526,11 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
       <button onclick="copyJoinLink()">🔗 کپی لینک ورود بچه‌ها</button>
       <button onclick="shareJoinLink()">📤 اشتراک‌گذاری لینک</button>
       <button id="lockEntryBtn" onclick="toggleSetting('entryLocked')">قفل ورود</button>
-      <button id="lockChatBtn" onclick="toggleSetting('chatLocked')">بستن گفتگو</button>
+      <span class="chat-mode-label">💬 حالت گفتگو:</span><span class="chat-mode-seg" role="group" aria-label="حالت گفتگو">
+        <button data-chat-mode="public" onclick="setChatMode('public')">💬 گفتگوی عمومی</button>
+        <button data-chat-mode="teacher" onclick="setChatMode('teacher')">🔒 فقط برای معلم</button>
+        <button data-chat-mode="closed" onclick="setChatMode('closed')">🚫 گفتگوی بسته</button>
+      </span>
       <button id="lockBoardBtn" onclick="toggleBoardLock()">🔒 بستن تخته</button>
       <button onclick="downloadAttendance()">📋 گزارش حضور و غیاب</button>
       <button onclick="send({type:'random-pick'})">🎲 انتخاب تصادفی دانش‌آموز</button>
@@ -596,11 +607,11 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
         <button id="panelToggle" onclick="togglePanel()">بزرگ‌تر کردن این بخش</button>
       </div>
       <div class="panel-body" id="panelPeople"></div>
-      <div class="panel-body hidden" id="panelChat"><div id="pinnedChat" class="hidden"></div><div id="chatLog"></div></div>
+      <div class="panel-body hidden" id="panelChat"><div id="chatModeStatus" role="status">💬 گفتگوی عمومی است؛ همه پیام‌ها را می‌بینند.</div><div id="pinnedChat" class="hidden"></div><div id="chatLog"></div></div>
       <div class="chat-send hidden" id="chatSend">
         <input id="chatInput" placeholder="پیامت را بنویس..." maxlength="1000" style="flex:1;min-width:140px" onkeydown="if(event.key==='Enter')sendChat()">
         <label class="priv-label" id="privLabel"><input type="checkbox" id="chatPrivate"> 🔒 فقط برای معلم</label>
-        <button class="primary" onclick="sendChat()">📨 ارسال</button>
+        <button class="primary" id="chatSendBtn" onclick="sendChat()">📨 ارسال</button>
       </div>
       <div class="panel-body hidden" id="panelFiles"></div>
       <div class="panel-body hidden" id="panelPoll">
@@ -653,7 +664,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
       <li>روی لینک کلاس خودت که مدرسه فرستاده بزن، اسمت را کامل بنویس و وارد کلاس شو. هر پایه فقط یک لینک دارد و همه درس‌ها در همان کلاس برگزار می‌شود.</li>
       <li><b>برای باز شدن صدا و تصویر، وقتی مرورگر از تو اجازه خواست حتماً روی «اجازه دادن» بزن.</b> اگر اشتباهی «مسدود کردن» زدی، روی علامت قفل کنار نشانی سایت بزن و اجازه میکروفون و دوربین را فعال کن، بعد صفحه را تازه کن.</li>
       <li>دکمه «صدا و تصویر» را بزن تا صدای معلم را بشنوی.</li>
-      <li>اگر سؤالت خصوصی است، در گفتگو گزینه «فقط برای معلم» را بزن تا فقط معلم پیامت را ببیند.</li>
+      <li>اگر سؤالت خصوصی است، در گفتگو گزینه «فقط برای معلم» را بزن تا فقط معلم پیامت را ببیند. معلم هم می‌تواند حالت گفتگو را عوض کند: «گفتگوی عمومی»، «فقط برای معلم» (پیام بچه‌ها فقط برای معلم می‌رود) یا «گفتگوی بسته» (بچه‌ها نمی‌توانند پیام بدهند).</li>
       <li>میکروفون تو اول بسته است. برای حرف زدن «دست بلند کردن» را بزن؛ معلم صدایت را باز می‌کند.</li>
       <li>اگر صدا وصل نشد: اینترنتت را عوض کن (وای‌فای/داده)، صفحه را تازه کن و دوباره اجازه میکروفون بده.</li>
     </ul>
@@ -698,10 +709,12 @@ const faNum = n => Number(n).toLocaleString('fa-IR');
 const faDigits = v => String(v).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 let S = { code:null, token:null, meId:null, role:null, name:null, title:'', ws:null,
   participants:[], board:{pages:[[]],currentPage:0}, chat:[], pinnedChat:null, files:[], poll:null,
-  settings:{entryLocked:false,chatLocked:false,boardLocked:true}, presenterId:null, presentedFileId:null,
+  settings:{entryLocked:false,chatLocked:false,chatMode:'public',boardLocked:true}, presenterId:null, presentedFileId:null,
   schedule:{startAt:null,endAt:null}, entryOpen:false,
   ended:false, teacherAway:false, hand:false, startedAt:Date.now(), reconnectMs:1000, intentionalClose:false };
 const isTeacher = () => S.role==='teacher';
+const chatMode = () => ['public','teacher','closed'].includes(S.settings.chatMode) ? S.settings.chatMode : (S.settings.chatLocked?'closed':'public');
+const CHAT_MODE_TEXT={public:'💬 گفتگوی عمومی است؛ همه پیام‌ها را می‌بینند.',teacher:'🔒 پیام‌ها فقط برای معلم می‌روند؛ بچه‌های دیگر نمی‌بینند.',closed:'🚫 گفتگو بسته است؛ دانش‌آموزها نمی‌توانند پیام بدهند.'};
 const canDraw = () => isTeacher() || S.presenterId===S.meId || !S.settings.boardLocked;
 function showLoading(on){ const el=$('loading'); if(el) el.classList.toggle('hidden',!on); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3600); }
@@ -926,7 +939,7 @@ function connectWS(){
   ws.onopen=()=>{ S.reconnectMs=1000; updateBanner(); flushSendQueue();
     if(pendingChat){
       if($('chatInput').value.trim()===pendingChat){ const t=pendingChat; pendingChat=null;
-        if(send({type:'chat',text:t,private:pendingPrivate})) $('chatInput').value=''; }
+        if(chatMode()==='closed'&&!isTeacher()){ pendingChat=null; toast('گفتگو توسط معلم بسته شده است.'); } else if(send({type:'chat',text:t,private:pendingPrivate||chatMode()==='teacher'})) $('chatInput').value=''; }
       else pendingChat=null;
     }
     if(AV.joined) send({type:'av-join'}); };
@@ -973,7 +986,8 @@ function onMsg(m){
       while(S.board.pages.length<m.pageCount) S.board.pages.push(null);
       if(!Array.isArray(S.board.pages[m.currentPage])) send({type:'board-request',page:m.currentPage});
       redrawBoard(); pageInfo(); break;
-    case 'settings': { const wasLocked=S.settings.boardLocked; S.settings=m.settings; renderSettings(); updateBoardTouch();
+    case 'settings': { const wasLocked=S.settings.boardLocked, wasMode=chatMode(); S.settings=m.settings; renderSettings(); updateBoardTouch();
+      if(wasMode!==chatMode()) toast(CHAT_MODE_TEXT[chatMode()]);
       if(drawing && !canDraw()){ drawing=null; redrawBoard(); }
       if(wasLocked!==m.settings.boardLocked) toast(m.settings.boardLocked?'🔒 تخته بسته شد؛ دانش‌آموزها نمی‌توانند بنویسند.':'🔓 تخته باز شد؛ دانش‌آموزها می‌توانند بنویسند.');
       break; }
@@ -1146,12 +1160,21 @@ function appendChatMsg(m){
   while(log.children.length>200) log.removeChild(log.firstChild);
   if(activeTab==='chat' && (nearBottom || m.from===S.meId)) scrollChatBottom(true);
 }
-function updateChatLock(){ const pl=$('privLabel'); if(pl) pl.classList.toggle('hidden',isTeacher());
-  const locked=S.settings.chatLocked && !isTeacher();
-  // Input stays enabled: private messages to the teacher are allowed even when public chat is locked.
-  $('chatInput').disabled=false;
-  $('chatInput').placeholder=locked?'گفتگوی عمومی بسته است؛ پیام خصوصی به معلم بفرست':'پیامت را بنویس...';
+function updateChatLock(){ const mode=chatMode(), pl=$('privLabel');
+  // Private checkbox only matters in public mode; teacher mode forces private, closed blocks all.
+  if(pl) pl.classList.toggle('hidden',isTeacher()||mode!=='public');
+  const st=$('chatModeStatus'); if(st){ st.textContent=CHAT_MODE_TEXT[mode];
+    st.className=mode==='public'?'':mode; st.id='chatModeStatus'; }
+  const blocked=mode==='closed' && !isTeacher();
+  $('chatInput').disabled=blocked;
+  const sb=$('chatSendBtn'); if(sb) sb.disabled=blocked;
+  $('chatInput').placeholder=blocked?'گفتگو بسته است؛ نمی‌توانی پیام بدهی'
+    :mode==='teacher'&&!isTeacher()?'پیامت فقط برای معلم می‌رود...'
+    :'پیامت را بنویس...';
 }
+function setChatMode(mode){ if(!isTeacher()) return;
+  S.settings={...S.settings,chatMode:mode,chatLocked:mode!=='public'};
+  renderSettings(); send({type:'settings',chatMode:mode}); }
 function renderChat(){
   const log=$('chatLog'); log.innerHTML='';
   if(!S.chat.length) log.innerHTML='<div class="empty-state"><span class="big">💬</span>هنوز پیامی نیست.<br>اولین پیام را تو بفرست!</div>';
@@ -1160,8 +1183,9 @@ function renderChat(){
   if(activeTab==='chat') scrollChatBottom(true);
 }
 function sendChat(){ const v=$('chatInput').value.trim(); if(!v) return;
-  const priv=!isTeacher() && $('chatPrivate') && $('chatPrivate').checked;
-  if(S.settings.chatLocked && !isTeacher() && !priv){ toast('گفتگو توسط معلم بسته شده است؛ پیام خصوصی به معلم را می‌توانی بفرستی.'); return; }
+  const mode=chatMode();
+  if(mode==='closed' && !isTeacher()){ toast('گفتگو توسط معلم بسته شده است؛ نمی‌توانی پیام بدهی.'); return; }
+  const priv=!isTeacher() && (mode==='teacher' || ($('chatPrivate') && $('chatPrivate').checked));
   if(send({type:'chat',text:v,private:priv})){ pendingChat=null; $('chatInput').value=''; }
   else { pendingChat=v; pendingPrivate=priv; // text stays in the box and auto-sends on reconnect — never lost
     toast('اینترنت قطع است؛ پیامت پاک نشد و وقتی وصل شدی خودکار فرستاده می‌شود.'); } }
@@ -1250,7 +1274,9 @@ function createPoll(){
   send({type:'poll-create',question:q,options:opts});
 }
 function renderSettings(){
-  const map=[['lockEntryBtn','entryLocked','🔒 قفل ورود'],['lockChatBtn','chatLocked','💬 بستن گفتگو']];
+  const map=[['lockEntryBtn','entryLocked','🔒 قفل ورود']];
+  document.querySelectorAll('[data-chat-mode]').forEach(b=>{ const on=b.dataset.chatMode===chatMode();
+    b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
   for(const [id,key,label] of map){ const b=$(id); if(b){ b.classList.toggle('on',!!S.settings[key]);
     b.textContent=label+(S.settings[key]?' ✓':''); } }
   const locked=!!S.settings.boardLocked;
