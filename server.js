@@ -511,6 +511,7 @@ wss.on('connection', (ws, req) => {
         if ((cls.boardPoints||0) + pts > 200000) return;
         cls.boardPoints = (cls.boardPoints||0) + pts;
         cls.boardPages[page].push(safe);
+        cls.redoStack = [];
         broadcast(cls, { type: 'board-op', page, op: safe }, me.id);
         break;
       }
@@ -521,11 +522,25 @@ wss.on('connection', (ws, req) => {
         for (let i = arr.length - 1; i >= 0; i--) {
           if (arr[i].by === me.id || isTeacher()) {
             const sid = arr[i].strokeId;
+            const removed = sid ? arr.filter(o => o.strokeId === sid) : [arr[i]];
+            if (!cls.redoStack) cls.redoStack = [];
+            cls.redoStack.push({ page, ops: removed });
+            if (cls.redoStack.length > 50) cls.redoStack.shift();
             if (sid) cls.boardPages[page] = arr.filter(o => o.strokeId !== sid);
             else arr.splice(i, 1);
             recountBoardPoints(cls); // undo frees points across all pages correctly
             break;
           }
+        }
+        broadcast(cls, { type: 'board-sync', board: { pages: cls.boardPages, currentPage: cls.currentPage } });
+        break;
+      }
+      case 'board-redo': {
+        if (cls.boardLocked && !isTeacher() && cls.presenterId !== me.id) return;
+        const item = cls.redoStack && cls.redoStack.pop();
+        if (item && cls.boardPages[item.page]) {
+          cls.boardPages[item.page].push(...item.ops);
+          recountBoardPoints(cls);
         }
         broadcast(cls, { type: 'board-sync', board: { pages: cls.boardPages, currentPage: cls.currentPage } });
         break;
@@ -536,7 +551,7 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'board-page': {
-        if (!isTeacher()) return;
+        if (!isTeacher() && cls.presenterId !== me.id) return;
         let page = m.page | 0;
         if (m.add && cls.boardPages.length < 30) { cls.boardPages.push([]); page = cls.boardPages.length - 1; }
         cls.currentPage = Math.min(Math.max(0, page), cls.boardPages.length - 1);
@@ -544,9 +559,9 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'board-clear': {
-        if (!isTeacher()) return;
+        if (!isTeacher() && cls.presenterId !== me.id) return;
         const page = Math.min(Math.max(0, m.page | 0), cls.boardPages.length - 1);
-        cls.boardPages[page] = []; recountBoardPoints(cls); // other pages keep their points
+        cls.boardPages[page] = []; cls.redoStack = []; recountBoardPoints(cls); // other pages keep their points
         broadcast(cls, { type: 'board-sync', board: { pages: cls.boardPages, currentPage: cls.currentPage } });
         break;
       }
@@ -593,7 +608,7 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'media-state': {
-        me.micOn = !!m.micOn && (me.micAllowed || isTeacher());
+        me.micOn = !!m.micOn && (me.micAllowed || isTeacher() || cls.presenterId === me.id);
         me.camOn = !!m.camOn && (isTeacher() || cls.presenterId === me.id);
         me.avJoined = !!m.avJoined;
         broadcastPresence(cls);
@@ -616,7 +631,7 @@ wss.on('connection', (ws, req) => {
         if (!m.data || typeof m.data!=='object') return;
         if (JSON.stringify(m.data).length > 20000) return;
         if (m.data.sdp && !['offer','answer'].includes(m.data.sdp.type)) return;
-        if (!m.data.sdp && !m.data.candidate && !m.data.restart) return;
+        if (!m.data.sdp && !m.data.candidate && !m.data.restart && !m.data.hello) return;
         const target = cls.participants.get(m.to);
         if (target && target.ws && target.ws.readyState === 1) {
           try { target.ws.send(JSON.stringify({ type: 'signal', from: me.id, data: m.data })); } catch (_) {}
@@ -735,9 +750,9 @@ function sanitizeOp(op, by) {
     const points = op.points.slice(0, 2000).map(p => [num(p[0]), num(p[1])]).filter(p => p[0] !== null && p[1] !== null);
     if (points.length < 1) return null;
     const strokeId = /^[A-Za-z0-9_-]{1,48}$/.test(op.strokeId || '') ? op.strokeId : null;
-    return { id: uid(), kind: 'stroke', tool: op.tool === 'eraser' ? 'eraser' : 'pen', points, color, size, by, strokeId };
+    return { id: uid(), kind: 'stroke', tool: ['eraser','highlighter'].includes(op.tool) ? op.tool : 'pen', points, color, size, by, strokeId };
   }
-  if (op.kind === 'shape' && ['line', 'rect', 'circle'].includes(op.shape)) {
+  if (op.kind === 'shape' && ['line', 'rect', 'circle', 'triangle'].includes(op.shape)) {
     const x1 = num(op.x1), y1 = num(op.y1), x2 = num(op.x2), y2 = num(op.y2);
     if ([x1, y1, x2, y2].includes(null)) return null;
     return { id: uid(), kind: 'shape', shape: op.shape, x1, y1, x2, y2, color, size, by };
