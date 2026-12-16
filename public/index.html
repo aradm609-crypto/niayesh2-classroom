@@ -454,8 +454,8 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
     <form id="formJoin" class="hidden" onsubmit="return joinClass(event)">
       <p id="joinTitle" style="text-align:center;font-weight:900;font-size:22px;margin:6px 0"></p>
       <p id="joinStatus" style="text-align:center;color:var(--muted);margin:0 0 6px">در حال بررسی وضعیت کلاس…</p>
-      <label>نام و نام خانوادگی</label>
-      <input id="joinName" placeholder="اسم کاملت را بنویس" required>
+      <label for="joinName">نام و نام خانوادگی</label>
+      <input id="joinName" placeholder="اسم کاملت را بنویس" autocomplete="name" required>
       <div class="field-hint">نام و نام خانوادگی کاملت را بنویس؛ مثلاً «سارا محمدی».</div>
       <input id="joinCode" type="hidden">
       <button class="primary" type="submit">ورود به کلاس</button>
@@ -483,8 +483,8 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
     <div id="adminBox" class="hidden">
       <p style="text-align:center;font-weight:800;font-size:18px;margin:6px 0">مدیریت کلاس‌ها</p>
       <form onsubmit="return adminLogin(event)">
-        <label>رمز مدیریت</label>
-        <input id="adminPw" type="password" required>
+        <label for="adminPw">رمز مدیریت</label>
+        <input id="adminPw" type="password" autocomplete="current-password" required>
         <button class="primary" type="submit">نمایش لینک‌ها و رمز معلم‌ها</button>
       </form>
       <div id="adminList" style="margin-top:12px"></div>
@@ -596,7 +596,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
         <div id="pollForm" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px">
           <b>نظرسنجی جدید</b>
           <label>سؤال</label><input id="pollQ" placeholder="مثلاً درس امروز چطور بود؟">
-          <label>گزینه‌ها (هر گزینه در یک خط)</label>
+          <label>گزینه‌ها (با ویرگول جدا کن)</label>
           <input id="pollOpts" placeholder="خوب بود، سخت بود، نفهمیدم">
           <button class="primary" style="margin-top:8px;width:100%" onclick="createPoll()">شروع نظرسنجی</button>
         </div>
@@ -614,7 +614,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
   </nav>
 
   <footer class="controls">
-    <button id="avBtn" class="primary" onclick="toggleAV()">🎧 وصل شدن به صدا و تصویر</button>
+    <button id="avBtn" class="primary" onclick="toggleAV()">🎧 صدا و تصویر</button>
     <button id="micBtn" class="hidden" onclick="toggleMic()">🎙️ میکروفون</button>
     <button id="camBtn" class="hidden" onclick="toggleCam()">📷 دوربین</button>
     <button id="handBtn" onclick="toggleHand()">✋ دست بلند کردن</button>
@@ -641,7 +641,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
     <ul>
       <li>روی لینک کلاس خودت که مدرسه فرستاده بزن، اسمت را کامل بنویس و وارد کلاس شو. هر پایه فقط یک لینک دارد و همه درس‌ها در همان کلاس برگزار می‌شود.</li>
       <li><b>برای باز شدن صدا و تصویر، وقتی مرورگر از تو اجازه خواست حتماً روی «اجازه دادن» بزن.</b> اگر اشتباهی «مسدود کردن» زدی، روی علامت قفل کنار نشانی سایت بزن و اجازه میکروفون و دوربین را فعال کن، بعد صفحه را تازه کن.</li>
-      <li>دکمه «وصل شدن به صدا و تصویر» را بزن تا صدای معلم را بشنوی.</li>
+      <li>دکمه «صدا و تصویر» را بزن تا صدای معلم را بشنوی.</li>
       <li>میکروفون تو اول بسته است. برای حرف زدن «دست بلند کردن» را بزن؛ معلم صدایت را باز می‌کند.</li>
       <li>اگر صدا وصل نشد: اینترنتت را عوض کن (وای‌فای/داده)، صفحه را تازه کن و دوباره اجازه میکروفون بده.</li>
     </ul>
@@ -673,7 +673,7 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
   <div class="box" style="text-align:center">
     <h2 id="endedTitle">جلسه پایان یافت</h2>
     <p id="endedText">معلم جلسه را پایان داد. خسته نباشی!</p>
-    <button class="primary" style="width:100%;padding:11px" onclick="location.href=location.pathname">بازگشت به صفحه اصلی</button>
+    <button class="primary" style="width:100%;padding:11px" onclick="location.href=location.pathname">تلاش دوباره برای ورود</button>
   </div>
 </div>
 
@@ -716,7 +716,13 @@ function deviceId(){ let d=localStorage.getItem('niayesh2-device');
 // ===== home: fixed grade classes =====
 let GRADES=[];
 async function loadGrades(){
-  try{ const d=await api('/api/grades'); GRADES=d.grades; }catch(_){ return; }
+  try{ const d=await api('/api/grades'); GRADES=d.grades; }catch(_){
+    for(const slug of Object.keys(TEACHER_GRADE_LABELS)){
+      const el=$('status-'+slug);
+      if(el && el.textContent==='در حال بررسی…') el.textContent='سایت در حال بیدار شدن است…';
+    }
+    return;
+  }
   for(const g of GRADES){
     const el=$('status-'+g.slug); if(!el) continue;
     el.textContent=g.entryOpen?'● کلاس در حال برگزاری است':(g.schedule&&g.schedule.startAt?'شروع: '+new Date(g.schedule.startAt).toLocaleString('fa-IR'):'هنوز شروع نشده');
@@ -726,13 +732,24 @@ async function loadGrades(){
 function pickGrade(slug){
   const g=GRADES.find(x=>x.slug===slug);
   $('joinCode').value=slug;
-  $('joinTitle').textContent=g?g.title:(TEACHER_GRADE_LABELS[slug]||slug);
+  const known=!!(g||TEACHER_GRADE_LABELS[slug]);
+  const isCode=/^\d{6}$/.test(slug);
+  // Never show a raw Latin slug in the Persian UI.
+  $('joinTitle').textContent=g?g.title:(TEACHER_GRADE_LABELS[slug]||(isCode?'کلاس مجازی':'کلاس پیدا نشد'));
   $('gradeList').classList.add('hidden'); $('formTeacher').classList.add('hidden'); $('adminBox').classList.add('hidden');
   $('homeActions').classList.add('hidden');
   $('formJoin').classList.remove('hidden');
   if(location.pathname.startsWith('/class/')) $('joinBack').classList.add('hidden');
   const savedName=localStorage.getItem('niayesh2-student-name');
   if(savedName && !$('joinName').value) $('joinName').value=savedName;
+  if(!known && !isCode){
+    clearInterval(waitTimer);
+    const btn=document.querySelector('#formJoin button[type=submit]');
+    btn.disabled=true; btn.textContent='این لینک کلاس درست نیست';
+    $('joinStatus').textContent='لینک کلاس را از مدرسه دوباره بگیر؛ هر پایه لینک جدا دارد.';
+    $('homeErr').textContent='';
+    return;
+  }
   updateWaiting(slug);
   setTimeout(()=>$('joinName').focus(),50);
 }
@@ -740,28 +757,36 @@ let waitTimer=null;
 async function updateWaiting(slug){
   clearInterval(waitTimer);
   const btn=document.querySelector('#formJoin button[type=submit]');
-  async function tick(){
-    try{
-      const d=await api('/api/grades'); GRADES=d.grades;
-      const g=GRADES.find(x=>x.slug===slug); if(!g) return;
-      const skew=(g.serverNow||Date.now())-Date.now();
-      if(g.entryOpen){ btn.disabled=false; btn.textContent='ورود به کلاس'; $('homeErr').textContent=''; $('joinStatus').textContent='● کلاس شروع شده است؛ اسمت را بنویس و وارد شو.'; clearInterval(waitTimer); return; }
-      btn.disabled=true;
-      if(g.schedule&&g.schedule.startAt){
-        const diff=g.schedule.startAt-(Date.now()+skew);
-        if(diff>0){
-          const m=Math.floor(diff/60000), s=Math.floor(diff%60000/1000);
-          btn.textContent='کلاس هنوز شروع نشده — '+faNum(m)+' دقیقه و '+faNum(s)+' ثانیه دیگر';
-          $('homeErr').textContent='شروع کلاس: '+new Date(g.schedule.startAt).toLocaleString('fa-IR')+
-            (g.schedule.endAt?' تا '+new Date(g.schedule.endAt).toLocaleTimeString('fa-IR'):'');
-          return;
-        }
+  let cached=null, skew=0, ticks=0;
+  function render(){
+    const g=cached; if(!g) return;
+    if(g.entryOpen){ btn.disabled=false; btn.textContent='ورود به کلاس'; $('homeErr').textContent=''; $('joinStatus').textContent='● کلاس شروع شده است؛ اسمت را بنویس و وارد شو.'; clearInterval(waitTimer); return; }
+    btn.disabled=true;
+    if(g.schedule&&g.schedule.startAt){
+      const diff=g.schedule.startAt-(Date.now()+skew);
+      if(diff>0){
+        const m=Math.floor(diff/60000), s=Math.floor(diff%60000/1000);
+        btn.textContent='کلاس هنوز شروع نشده — '+faNum(m)+' دقیقه و '+faNum(s)+' ثانیه دیگر';
+        $('homeErr').textContent='شروع کلاس: '+new Date(g.schedule.startAt).toLocaleString('fa-IR')+
+          (g.schedule.endAt?' تا '+new Date(g.schedule.endAt).toLocaleTimeString('fa-IR'):'');
+        return;
       }
-      $('joinStatus').textContent='کلاس هنوز شروع نشده است.'; btn.textContent='منتظر شروع کلاس توسط معلم...';
-      $('homeErr').textContent='معلم هنوز کلاس را شروع نکرده است.';
-    }catch(_){}
+    }
+    $('joinStatus').textContent='کلاس هنوز شروع نشده است.'; btn.textContent='منتظر شروع کلاس توسط معلم...';
+    $('homeErr').textContent='معلم هنوز کلاس را شروع نکرده است.';
   }
-  tick(); waitTimer=setInterval(tick,5000);
+  async function tick(){
+    // Refresh from server every ~5s; render countdown locally every 1s (no 5s jumps).
+    if(ticks++%5===0){
+      try{
+        const d=await api('/api/grades'); GRADES=d.grades;
+        cached=GRADES.find(x=>x.slug===slug)||null;
+        if(cached) skew=(cached.serverNow||Date.now())-Date.now();
+      }catch(_){}
+    }
+    render();
+  }
+  tick(); waitTimer=setInterval(tick,1000);
 }
 function backToGrades(){
   if(location.pathname.startsWith('/class/')){ location.href='/'; return; }
@@ -864,6 +889,13 @@ document.addEventListener('click',e=>{ const sh=$('teacherSheet');
     sh.classList.add('hidden'); });
 function openGuide(){ $('guideModal').classList.remove('hidden'); }
 function closeGuide(){ $('guideModal').classList.add('hidden'); }
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  closeGuide(); closeFilePreview();
+  const sh=$('teacherSheet'); if(sh) sh.classList.add('hidden');
+  const bm=$('boardMore'); if(bm&&!bm.classList.contains('hidden')) toggleBoardMore();
+});
+$('guideModal').addEventListener('click',e=>{ if(e.target.id==='guideModal') closeGuide(); });
 let clockInt=null;
 function startClock(){ clearInterval(clockInt); clockInt=setInterval(()=>{ const s=Math.floor((Date.now()-S.startedAt)/1000);
   $('clock').textContent='مدت جلسه: '+faNum(Math.floor(s/60))+':'+faDigits(String(s%60).padStart(2,'0')); },1000); }
@@ -920,7 +952,7 @@ function onMsg(m){
       redrawBoard(); pageInfo(); break;
     case 'settings': { const wasLocked=S.settings.boardLocked; S.settings=m.settings; renderSettings(); updateBoardTouch();
       if(wasLocked!==m.settings.boardLocked) toast(m.settings.boardLocked?'🔒 تخته بسته شد؛ دانش‌آموزها نمی‌توانند بنویسند.':'🔓 تخته باز شد؛ دانش‌آموزها می‌توانند بنویسند.');
-      else toast('تنظیمات کلاس به‌روز شد.'); break; }
+      break; }
     case 'schedule': S.schedule=m.schedule; S.entryOpen=m.entryOpen; renderSchedule(); break;
     case 'presenter': S.presenterId=m.presenterId; renderPeople(); updateBoardTouch(); syncPublish();
       toast(S.presenterId===S.meId?'تو ارائه‌دهنده شدی؛ می‌توانی روی تخته بنویسی.':'ارائه‌دهنده تغییر کرد.'); break;
@@ -1006,6 +1038,9 @@ function togglePanel(){ document.body.classList.toggle('sheet-open'); }
 const fmtTime=ts=>ts?new Date(ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'}):'—';
 let attQuery='', attFilter='all';
 function renderPeople(){
+  // Preserve attendance-search focus/caret across presence re-renders.
+  const ae=document.activeElement;
+  const searchFocus=(ae&&ae.id==='attSearch')?{pos:ae.selectionStart}:null;
   const rank=p=>p.hand&&p.connected?0:(p.role==='teacher'?1:(p.connected&&!p.kicked?2:3));
   let list=[...S.participants].sort((a,b)=>rank(a)-rank(b)||a.joinedAt-b.joinedAt);
   const studentsPresent=S.participants.filter(p=>p.role==='student'&&p.connected&&!p.kicked).length;
@@ -1045,6 +1080,7 @@ function renderPeople(){
     const pos=si.selectionStart; renderPeople();
     const n=$('attSearch'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } });
   if(sf) sf.addEventListener('change',()=>{ attFilter=sf.value; renderPeople(); });
+  if(searchFocus&&si){ si.focus(); try{ si.setSelectionRange(searchFocus.pos,searchFocus.pos); }catch(_){} }
   updateBoardTouch();
 }
 document.addEventListener('click',e=>{
@@ -1433,7 +1469,7 @@ function stopAV(){
   if(AV.screenStream) AV.screenStream.getTracks().forEach(t=>t.stop());
   AV.stream=null; AV.screenStream=null;
   $('videos').innerHTML='';
-  $('avBtn').textContent='🎧 وصل شدن به صدا و تصویر';
+  $('avBtn').textContent='🎧 صدا و تصویر';
   $('micBtn').classList.add('hidden'); $('camBtn').classList.add('hidden');
   send({type:'av-leave'}); reportMedia();
 }
@@ -1477,7 +1513,7 @@ function onMicPermission(m){
   const p=me(); if(p) p.micAllowed=m.allow;
   syncTiles();
   if(m.allow){ toast('معلم صدایت را باز کرد؛ حالا می‌توانی حرف بزنی.'); syncPublish();
-    if(!AV.joined){ toast('دکمه «وصل شدن به صدا و تصویر» را بزن و به مرورگر اجازه بده.'); }
+    if(!AV.joined){ toast('دکمه «صدا و تصویر» را بزن و به مرورگر اجازه بده.'); }
     AV.micWanted=true; S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
   }else{ toast('معلم صدایت را بست.'); syncPublish(); }
   applyMicState();
@@ -1658,6 +1694,9 @@ if(window.visualViewport){
   if(joinCode && q.get('teacher')==='1'){ showTeacher(joinCode); loadGrades(); return; }
   if(joinCode){ pickGrade(joinCode); loadGrades(); return; }
   loadGrades();
+  // Keep grade statuses fresh while the home list is visible (not in class / hidden tab).
+  setInterval(()=>{ if(!document.hidden && !$('home').classList.contains('hidden')
+    && !$('gradeList').classList.contains('hidden')) loadGrades(); },20000);
 })();
 
 </script>
