@@ -431,21 +431,6 @@ footer.controls{background:linear-gradient(0deg,#eef6ff,#fff);border-top:2px sol
   .msg,.person,.mascot.celebrate svg,.empty-state .big{animation:none}
   .star-burst{display:none}
 }
-/* ===== persistent board dock: reopen/show always reachable ===== */
-#boardDock{position:fixed;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:58;
-  display:flex;gap:8px;flex-wrap:wrap;max-width:min(94vw,540px);padding:8px;border-radius:999px;
-  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:2px solid var(--line);
-  box-shadow:0 14px 36px rgba(20,45,95,.28)}
-body.modal-open #boardDock{display:none!important}
-#boardDock button{min-height:52px;padding:10px 16px;font-size:15px;font-weight:900;border-radius:999px}
-#boardDockShowBtn{background:linear-gradient(135deg,#7c3aed,#a855f7);border-color:#6d28d9;color:#fff}
-#boardDockLockBtn{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;color:#92400e}
-#boardDockLockBtn.on{background:linear-gradient(135deg,#fee2e2,#fecaca);border-color:#ef4444;color:#991b1b}
-@media (max-width:860px){
-  /* clear mobileNav + footer controls, and stay above the bottom panel sheet */
-  #boardDock{bottom:calc(158px + env(safe-area-inset-bottom));left:8px;max-width:calc(100vw - 16px)}
-  #boardDock button{min-height:50px;padding:9px 13px;font-size:14.5px}
-}
 /* ===== stable board top: nothing above the whiteboard changes height ===== */
 #room{height:100dvh;height:100svh} /* svh: mobile URL bar show/hide must not resize the room */
 header.bar{min-height:64px;flex:0 0 auto;flex-wrap:nowrap}
@@ -474,8 +459,6 @@ body.board-hidden .tile{height:auto;aspect-ratio:16/9}
 #lockBoardBtn2{min-width:166px}
 #hideBoardBtn{min-width:176px}
 #boardStatus{min-width:172px;justify-content:center;flex:0 0 auto}
-#boardDockShowBtn{min-width:176px}
-#boardDockLockBtn{min-width:166px}
 #boardMore{position:absolute;left:12px;right:12px;bottom:172px;z-index:62;display:flex;flex-wrap:wrap;gap:8px;
   align-items:center;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;
   box-shadow:0 18px 44px rgba(20,45,95,.25);max-height:46dvh;overflow-y:auto}
@@ -503,13 +486,84 @@ footer.controls{min-height:68px;flex:0 0 auto}
   #lockBoardBtn2{min-width:154px}
   #hideBoardBtn{min-width:164px}
   #boardStatus{min-width:158px}
-  #boardDockShowBtn{min-width:164px}
-  #boardDockLockBtn{min-width:154px}
   #boardMore{position:fixed;left:8px;right:8px;bottom:calc(236px + env(safe-area-inset-bottom));max-height:min(52dvh,calc(100dvh - 270px))}
   #textRow{left:10px;right:10px;bottom:calc(236px + env(safe-area-inset-bottom))}
   #mobileNav{min-height:60px}
   footer.controls{min-height:66px}
 }
+/* ===== clear close buttons + separate mic/cam + sound unlock ===== */
+.close-btn{background:linear-gradient(135deg,#fee2e2,#fecaca)!important;color:#991b1b!important;border:2px solid #f87171!important;
+  border-radius:999px!important;font-weight:900!important;min-height:46px;padding:9px 18px;flex:0 0 auto;white-space:nowrap}
+.close-btn:hover{background:linear-gradient(135deg,#fecaca,#fca5a5)!important}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;
+  background:linear-gradient(90deg,#eff6ff,#ecfeff);border-bottom:2px solid var(--line);flex:0 0 auto}
+.panel-head b{font-size:16px;font-weight:900}
+@media (min-width:861px){ body.panel-closed main.stage{grid-template-columns:1fr} body.panel-closed aside.panel{display:none} }
+#panelOpenBtn{position:fixed;inset-inline-end:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:57;
+  background:linear-gradient(135deg,#2456d6,#00a6c8);color:#fff;border-color:#1d4ed8;font-weight:900;min-height:52px}
+#soundUnlockBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:65;
+  background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;border-color:#ea580c;font-weight:900;font-size:16px;min-height:56px;padding:12px 22px;
+  box-shadow:0 14px 34px rgba(234,88,12,.4);animation:bob 1.6s ease-in-out infinite}
+#micBtn.on{background:linear-gradient(135deg,#16a34a,#059669);color:#fff;border-color:#15803d}
+#camBtn.on{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border-color:#6d28d9}
+.modal .box{position:relative}
+.modal-close-row{display:flex;justify-content:flex-end;margin:-6px -6px 4px}
+#teacherSheet .close-btn{align-self:flex-end}
+#boardMore .close-btn,#textRow .close-btn{margin-inline-start:auto}
+.clear-board-btn{background:linear-gradient(135deg,#fee2e2,#fecaca)!important;color:#991b1b!important;
+  border:2px solid #f87171!important;font-weight:900!important;white-space:nowrap}
+.board-tools .eraser-btn{font-weight:900}
+.board-tools .size-label{font-size:13px;font-weight:800;color:var(--muted);white-space:nowrap}
+.board-tools #penSize{flex:0 0 90px;width:90px}
+.board-tools .thick-btns button{padding:8px 10px;white-space:nowrap}
+.board-tools{overflow-x:auto;scrollbar-width:thin}
+.board-tools .swatches{flex:0 0 auto;align-items:center}
+.board-tools .swatch{width:34px;height:34px;flex:0 0 auto}
+#colorPick{width:44px;height:44px;min-height:44px;padding:2px;border-radius:50%;flex:0 0 auto;cursor:pointer}
+.board-tools button{white-space:nowrap}
+
+/* ===== board controls back on top (no floating dock) + smooth scrolling ===== */
+.board-tools{display:flex;flex-direction:column;flex-wrap:nowrap;overflow:visible;
+  min-height:0;height:auto;gap:6px;padding:7px 8px;align-items:stretch;align-content:stretch}
+.board-top-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.board-top-controls button{flex:1 1 auto;min-width:0;min-height:44px;padding:8px 12px;
+  font-size:14px;font-weight:900;white-space:nowrap}
+#lockBoardBtn2,#hideBoardBtn{min-width:0}
+#boardStatus{flex:1 1 auto;min-width:0;justify-content:center;padding:8px 10px}
+.board-tool-row{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;
+  padding:2px 0 4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-behavior:smooth}
+.board-tool-row>*{flex:0 0 auto}
+body.board-hidden .board-tool-row{display:none!important}
+body.board-hidden .board-tools{min-height:0;height:auto}
+@media (min-width:861px) and (max-width:1280px){
+  .board-tools,body.board-hidden .board-tools{min-height:0}
+}
+/* overlays sit just above the footer now that the floating dock is gone */
+#boardMore,#textRow{bottom:92px}
+html{scroll-behavior:smooth}
+body:not(.in-room){overflow-y:auto;overflow-x:hidden}
+main.stage,section.board-wrap,aside.panel{min-height:0}
+.panel-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y;scroll-behavior:smooth}
+.panel-head,.panel-tabs,.chat-send{flex:0 0 auto}
+#videos,header.bar,footer.controls,#scheduleTools,.pagebar{overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-behavior:smooth}
+#teacherSheet,#boardMore,.modal .box{overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y}
+#board{touch-action:pan-y}
+#board.drawing{touch-action:none}
+@media (max-width:860px){
+  body:not(.in-room){height:auto;min-height:100dvh}
+  .board-tools{height:auto;min-height:0}
+  .board-top-controls button{flex:1 1 42%;min-height:44px;padding:7px 8px;font-size:13.5px}
+  #boardStatus{flex:1 1 42%;min-width:0;font-size:12.5px;padding:7px 8px}
+  #boardMore{bottom:calc(140px + env(safe-area-inset-bottom));max-height:min(56dvh,calc(100dvh - 170px))}
+  #textRow{bottom:calc(140px + env(safe-area-inset-bottom))}
+  aside.panel{min-height:0}
+  .panel-body{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){html,.panel-body,.board-tool-row{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -602,6 +656,7 @@ footer.controls{min-height:68px;flex:0 0 auto}
     <span class="spacer"></span>
     <button id="teacherMenuBtn" class="hidden" onclick="toggleTeacherSheet()">⚙️ مدیریت کلاس</button>
     <span id="teacherSheet" class="hidden">
+      <button class="close-btn" onclick="closeTeacherSheet()" aria-label="بستن مدیریت کلاس">✖ بستن</button>
       <button onclick="copyJoinLink()">🔗 کپی لینک ورود بچه‌ها</button>
       <button onclick="shareJoinLink()">📤 اشتراک‌گذاری لینک</button>
       <button id="lockEntryBtn" onclick="toggleSetting('entryLocked')">قفل ورود</button>
@@ -616,6 +671,7 @@ footer.controls{min-height:68px;flex:0 0 auto}
       <button onclick="send({type:'lower-hands'})">✋ پایین آوردن همه دست‌ها</button>
       <button onclick="exportChat()">⬇️ خروجی گرفتن از گفتگو</button>
       <button onclick="if(confirm('همه پیام‌های گفتگو برای همه پاک شود؟'))send({type:'chat-clear'})">🧹 پاک کردن گفتگو</button>
+      <button onclick="document.getElementById('scheduleTools').classList.remove('hidden')">🕐 نشان دادن ساعت کلاس</button>
     </span>
     <button onclick="openGuide()">❓ راهنما</button>
   </header>
@@ -632,39 +688,55 @@ footer.controls{min-height:68px;flex:0 0 auto}
       <button onclick="schedulePreset(60)">شروع تا ۶۰ دقیقه</button>
     </span>
     <span id="scheduleInfo" style="color:var(--muted)"></span>
+    <button class="close-btn" onclick="document.getElementById('scheduleTools').classList.add('hidden')" aria-label="بستن ساعت کلاس">✖ بستن</button>
   </div>
 
   <main class="stage">
     <section class="board-wrap">
       <div id="videos"></div>
       <div class="board-tools" id="boardTools">
-        <button id="lockBoardBtn2" class="hidden board-keep board-big-btn" onclick="toggleBoardLock()">🔒 بستن تخته</button>
-        <button id="hideBoardBtn" class="board-keep board-big-btn" onclick="toggleBoardVisibility()" aria-expanded="true">🙈 پنهان کردن تخته</button>
-        <span id="boardStatus" class="board-keep" role="status">🟢 تخته باز است</span>
+        <div class="board-top-controls board-keep" role="group" aria-label="کنترل تخته">
+          <button id="lockBoardBtn2" class="hidden board-big-btn" onclick="toggleBoardLock()">🔒 بستن تخته</button>
+          <button id="hideBoardBtn" class="board-big-btn" onclick="toggleBoardVisibility()" aria-expanded="true">🙈 پنهان کردن تخته</button>
+          <span id="boardStatus" role="status">🟢 تخته باز است</span>
+          <button id="clearBoardBtn" class="hidden clear-board-btn" onclick="clearBoard()" aria-label="پاک کردن همه تخته">🧹 پاک کردن تخته</button>
+        </div>
+        <div class="board-tool-row">
         <button data-tool="pen" class="on" onclick="setTool('pen')">✏️ قلم</button>
-        <button data-tool="eraser" onclick="setTool('eraser')">🧽 پاک‌کن</button>
+        <button data-tool="highlighter" onclick="setTool('highlighter')" aria-label="ماژیک شفاف">🖍️ ماژیک</button>
+        <button data-tool="eraser" class="eraser-btn" onclick="setTool('eraser')" aria-label="پاک‌کن">🧽 پاک‌کن</button>
+        <span class="size-label">رنگ:</span>
+        <span class="swatches" id="swatches"></span>
+        <input type="color" id="colorPick" value="#17233b" oninput="setColor(this.value)" aria-label="رنگ دلخواه" title="رنگ دلخواه">
+        <span class="size-label">اندازه:</span>
+        <span class="thick-btns" role="group" aria-label="اندازه قلم و پاک‌کن">
+          <button data-thick="3" onclick="setThickness(3)">نازک</button>
+          <button data-thick="6" class="on" onclick="setThickness(6)">متوسط</button>
+          <button data-thick="12" onclick="setThickness(12)">ضخیم</button>
+          <button data-thick="24" onclick="setThickness(24)">خیلی ضخیم</button>
+        </span>
+        <input type="range" id="penSize" min="1" max="40" value="6" oninput="penSizeChanged()" aria-label="اندازه قلم و پاک‌کن">
+        <span id="penPreview"><span id="penDot"></span></span>
+        <button data-tool="line" onclick="setTool('line')">📏 خط</button>
+        <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
+        <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
+        <button data-tool="triangle" onclick="setTool('triangle')">🔺 مثلث</button>
+        <button data-tool="text" onclick="setTool('text')">🔤 متن</button>
         <button onclick="undoBoard()">↩️ برگردان</button>
+        <button onclick="redoBoard()">↪️ دوباره</button>
+        <button id="gridBtn" onclick="toggleBoardBg()" aria-label="پس‌زمینه تخته">📐 پس‌زمینه: ساده</button>
+        <button onclick="toggleBoardFullscreen()">⛶ تمام‌صفحه</button>
         <button id="moveBtn" onclick="toggleMoveMode()">✋ جابه‌جایی صفحه</button>
-        <button id="moreBtn" onclick="toggleBoardMore()" aria-expanded="false">🧰 ابزار بیشتر</button>
+        </div>
       </div>
       <div id="boardMore" class="hidden">
-          <button data-tool="line" onclick="setTool('line')">📏 خط</button>
-          <button data-tool="rect" onclick="setTool('rect')">⬜ مستطیل</button>
-          <button data-tool="circle" onclick="setTool('circle')">⭕ دایره</button>
-          <button data-tool="text" onclick="setTool('text')">🔤 متن</button>
-          <span class="swatches" id="swatches"></span>
-          <span class="thick-btns" role="group" aria-label="ضخامت قلم">
-            <button data-thick="3" onclick="setThickness(3)">نازک</button>
-            <button data-thick="6" class="on" onclick="setThickness(6)">متوسط</button>
-            <button data-thick="12" onclick="setThickness(12)">ضخیم</button>
-          </span>
-          <input type="range" id="penSize" min="1" max="40" value="6" oninput="penSizeChanged()" aria-label="ضخامت قلم">
-          <span id="penPreview"><span id="penDot"></span></span>
-          <button id="clearBoardBtn" class="hidden" onclick="clearBoard()">🗑️ پاک‌کردن تخته</button>
+          <button class="close-btn" onclick="toggleBoardMore()" aria-label="بستن ابزار بیشتر">✖ بستن</button>
+          <span>همه ابزارهای تخته بالای تخته هستند: قلم، ماژیک، پاک‌کن، رنگ، اندازه، شکل‌ها و متن. 🪄</span>
       </div>
       <div id="textRow" class="hidden">
         <input id="boardText" maxlength="120" placeholder="متن روی تخته را بنویس…">
         <button class="primary" onclick="placeBoardText()">گذاشتن روی تخته</button>
+        <button class="close-btn" onclick="document.getElementById('textRow').classList.add('hidden')" aria-label="بستن متن تخته">✖ بستن</button>
       </div>
       <div id="boardBox"><canvas id="board"></canvas></div>
       <div class="scroll-hint">برای دیدن حاضرین و گفتگو پایین بکش ↓</div>
@@ -678,6 +750,7 @@ footer.controls{min-height:68px;flex:0 0 auto}
     </section>
 
     <aside class="panel" id="sidePanel">
+      <div class="panel-head"><b id="panelTitle">👥 حاضرین</b><button class="close-btn" onclick="closePanel()" aria-label="بستن پنل و برگشت به تخته">✖ بستن و برگشت به تخته</button></div>
       <div class="panel-tabs">
         <button data-tab="people" class="on" onclick="panelTab('people')">👥 حاضرین</button>
         <button data-tab="chat" onclick="panelTab('chat')">💬 گفتگو<span id="chatBadge" class="chat-badge hidden"></span></button>
@@ -715,24 +788,21 @@ footer.controls{min-height:68px;flex:0 0 auto}
   </nav>
 
   <footer class="controls">
-    <button id="avBtn" class="primary" onclick="toggleAV()">🎧 صدا و تصویر</button>
-    <button id="micBtn" class="hidden" onclick="toggleMic()">🎙️ میکروفون</button>
-    <button id="camBtn" class="hidden" onclick="toggleCam()">📷 دوربین</button>
+    <button id="micBtn" onclick="toggleMic()" aria-pressed="false">🎤 صدا: خاموش</button>
+    <button id="camBtn" onclick="toggleCam()" aria-pressed="false">📷 تصویر: خاموش</button>
     <button id="handBtn" onclick="toggleHand()">✋ دست بلند کردن</button>
     <button id="screenBtn" class="hidden" onclick="toggleScreen()">🖥️ اشتراک صفحه</button>
     <span class="spacer" style="flex:0 0 12px"></span>
     <button id="leaveBtn" onclick="leaveRoom()">🚪 خروج از کلاس</button>
     <button id="endBtn" class="danger hidden" onclick="endSession()">⛔ پایان جلسه برای همه</button>
   </footer>
-  <div id="boardDock" class="hidden" role="group" aria-label="کنترل تخته">
-    <button id="boardDockShowBtn" onclick="toggleBoardVisibility()" aria-expanded="true">🙈 پنهان کردن تخته</button>
-    <button id="boardDockLockBtn" class="hidden" onclick="toggleBoardLock()">🔒 بستن تخته</button>
-  </div>
+  <button id="soundUnlockBtn" class="hidden" onclick="unlockAudio()">🔊 برای شنیدن صدا اینجا بزن</button>
+  <button id="panelOpenBtn" class="hidden" onclick="openPanel()">👥 باز کردن پنل</button>
 </div>
 
 <div id="filePreview" class="hidden" role="dialog" aria-label="نمایش فایل">
   <div class="fp-head"><span id="fpName">فایل</span><span class="spacer"></span>
-    <button onclick="closeFilePreview()">✖️ بستن</button></div>
+    <button class="close-btn" onclick="closeFilePreview()" aria-label="بستن نمایش فایل">✖ بستن</button></div>
   <div class="fp-body" id="fpBody"></div>
 </div>
 
@@ -741,14 +811,15 @@ footer.controls{min-height:68px;flex:0 0 auto}
 <!-- ===== MODALS ===== -->
 <div id="guideModal" class="modal hidden">
   <div class="box">
+    <div class="modal-close-row"><button class="close-btn" onclick="closeGuide()" aria-label="بستن راهنما">✖ بستن</button></div>
     <h2>راهنمای کلاس مجازی نیایش دو</h2>
     <h3>برای دانش‌آموزها</h3>
     <ul>
       <li>روی لینک کلاس خودت که مدرسه فرستاده بزن، اسمت را کامل بنویس و وارد کلاس شو. هر پایه فقط یک لینک دارد و همه درس‌ها در همان کلاس برگزار می‌شود.</li>
-      <li><b>برای باز شدن صدا و تصویر، وقتی مرورگر از تو اجازه خواست حتماً روی «اجازه دادن» بزن.</b> اگر اشتباهی «مسدود کردن» زدی، روی علامت قفل کنار نشانی سایت بزن و اجازه میکروفون و دوربین را فعال کن، بعد صفحه را تازه کن.</li>
-      <li>دکمه «صدا و تصویر» را بزن تا صدای معلم را بشنوی.</li>
+      <li><b>میکروفون و دوربین جدا جدا باز می‌شوند:</b> دکمه «🎤 صدا» فقط میکروفون را باز می‌کند و دکمه «📷 تصویر» فقط دوربین را؛ برای هر کدام مرورگر جدا اجازه می‌خواهد و باید روی «اجازه دادن» بزنی. اگر اشتباهی «مسدود کردن» زدی، روی علامت قفل کنار نشانی سایت بزن و اجازه همان یکی را فعال کن، بعد دوباره دکمه‌اش را بزن.</li>
+      <li>صدای معلم خودش وصل می‌شود و لازم نیست میکروفونت را باز کنی تا بشنوی. اگر دکمه نارنجی «🔊 برای شنیدن صدا اینجا بزن» آمد، یک بار رویش بزن تا مرورگر اجازه پخش صدا بدهد.</li>
       <li>اگر سؤالت خصوصی است، در گفتگو گزینه «فقط برای معلم» را بزن تا فقط معلم پیامت را ببیند. معلم هم می‌تواند حالت گفتگو را عوض کند: «گفتگوی عمومی»، «فقط برای معلم» (پیام بچه‌ها فقط برای معلم می‌رود) یا «گفتگوی بسته» (بچه‌ها نمی‌توانند پیام بدهند).</li>
-      <li>میکروفون تو اول بسته است. برای حرف زدن «دست بلند کردن» را بزن؛ معلم صدایت را باز می‌کند.</li>
+      <li>میکروفون تو اول بسته است. برای حرف زدن «دست بلند کردن» را بزن؛ وقتی معلم صدایت را باز کرد، دکمه «🎤 صدا» را بزن تا میکروفونت روشن شود. دوربینت هم فقط وقتی ارائه‌دهنده باشی با دکمه «📷 تصویر» باز می‌شود.</li>
       <li>اگر صدا وصل نشد: اینترنتت را عوض کن (وای‌فای/داده)، صفحه را تازه کن و دوباره اجازه میکروفون بده.</li>
     </ul>
     <h3>برای معلم</h3>
@@ -756,10 +827,10 @@ footer.controls{min-height:68px;flex:0 0 auto}
       <li>کلاس‌های اول تا ششم از قبل آماده‌اند و لازم نیست کلاس بسازی. لینک همان پایه را در گروه بچه‌ها بفرست؛ برای هر پایه فقط یک لینک هست و همه درس‌ها در همان کلاس برگزار می‌شود. <b>رمز معلم</b> را نگه دار و به بچه‌ها نده.</li>
       <li>در بخش «حاضرین» اسم و ساعت ورود همه را می‌بینی و می‌توانی گزارش حضور و غیاب را دانلود کنی.</li>
       <li>وقتی دانش‌آموزی دست بلند کرد، با دکمه «باز کردن صدا» میکروفونش را باز و با «بستن صدا» قطع کن.</li>
-      <li>با دکمه «بستن تخته» نوشتن دانش‌آموزها روی تخته را می‌بندی و با «باز کردن تخته» دوباره بازش می‌کنی؛ دکمه «پنهان کردن تخته» هم تخته را از صفحه جمع می‌کند تا تصویر بزرگ‌تر شود؛ دکمه‌های شناور «نشان دادن تخته» و «باز کردن تخته» همیشه روی صفحه می‌مانند تا هر وقت خواستی تخته را برگردانی. دکمه برگشت گوشی هم اول پنجره یا بخش باز را می‌بندد و برای خروج از کلاس از تو می‌پرسد. می‌توانی ورود به کلاس و گفتگو را هم قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
+      <li>با دکمه «بستن تخته» نوشتن دانش‌آموزها روی تخته را می‌بندی و با «باز کردن تخته» دوباره بازش می‌کنی؛ دکمه «پنهان کردن تخته» هم تخته را از صفحه جمع می‌کند تا تصویر بزرگ‌تر شود؛ دکمه‌های «نشان دادن تخته» و «باز کردن تخته» همیشه بالای تخته، در نوار ابزار می‌مانند تا هر وقت خواستی تخته را برگردانی. دکمه برگشت گوشی هم اول پنجره یا بخش باز را می‌بندد و برای خروج از کلاس از تو می‌پرسد. می‌توانی ورود به کلاس و گفتگو را هم قفل کنی، دانش‌آموز را ارائه‌دهنده کنی تا روی تخته بنویسد، فایل بگذاری و نمایش بدهی، نظرسنجی بسازی و در پایان «پایان جلسه برای همه» را بزنی.</li>
       <li>در «مدیریت کلاس» می‌توانی دانش‌آموز را تصادفی انتخاب کنی، همه دست‌ها را پایین بیاوری، از گفتگو خروجی بگیری یا گفتگو را پاک کنی؛ کنار هر پیام هم دکمه «سنجاق» هست تا پیام مهم بالای گفتگو بماند.</li>
       <li>«خروج از کلاس» برای معلم یعنی خروج موقت؛ کلاس باز می‌ماند و با رمز معلم می‌توانی برگردی.</li>
-      <li>برای صدا و تصویر خودت هم باید به مرورگر اجازه میکروفون و دوربین بدهی.</li>
+      <li>میکروفون و دوربین تو جدا جدا باز می‌شوند: «🎤 صدا» فقط برای حرف زدن و «📷 تصویر» فقط برای دوربین؛ هر کدام اجازه جدا از مرورگر می‌خواهد. صدای بچه‌ها هم وقتی می‌رسد که صدایشان را باز کرده باشی و خودشان دکمه «🎤 صدا» را زده باشند.</li>
     </ul>
     <button class="primary" style="width:100%;padding:11px" onclick="closeGuide()">فهمیدم</button>
   </div>
@@ -767,6 +838,7 @@ footer.controls{min-height:68px;flex:0 0 auto}
 
 <div id="createdModal" class="modal hidden">
   <div class="box" style="text-align:center">
+    <div class="modal-close-row"><button class="close-btn" onclick="document.getElementById('createdModal').classList.add('hidden')" aria-label="بستن">✖ بستن</button></div>
     <h2>کلاس ساخته شد</h2>
     <p>این کد را برای دانش‌آموزها بفرست:</p>
     <div class="big-code" id="createdCode"></div>
@@ -778,6 +850,7 @@ footer.controls{min-height:68px;flex:0 0 auto}
 
 <div id="endedModal" class="modal hidden">
   <div class="box" style="text-align:center">
+    <div class="modal-close-row"><button class="close-btn" onclick="location.href='/'" aria-label="بستن و برگشت به صفحه اصلی">✖ بستن</button></div>
     <h2 id="endedTitle">جلسه پایان یافت</h2>
     <p id="endedText">معلم جلسه را پایان داد. خسته نباشی!</p>
     <button class="primary" style="width:100%;padding:11px" onclick="location.href=location.pathname">تلاش دوباره برای ورود</button>
@@ -866,7 +939,7 @@ window.addEventListener('popstate',e=>{
   }else if(action==='close-panel'){
     document.body.classList.remove('sheet-open');
     document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav==='board'));
-    ensureNavGuard(); // board stays as-is (hidden board keeps its dock show button)
+    ensureNavGuard(); // board stays as-is (hidden board keeps its top show button)
   }else if(action==='show-board'){
     setBoardHidden(false); ensureNavGuard();
   }else if(action==='classroom-tab'){
@@ -1047,15 +1120,16 @@ function enterRoom(d,name){
   $('codeChip').textContent='🔗 لینک کلاس';
   $('teacherMenuBtn').classList.toggle('hidden',!isTeacher()); $('teacherSheet').classList.add('hidden');
   $('scheduleTools').classList.toggle('hidden',!isTeacher());
-  $('clearBoardBtn').classList.toggle('hidden',!isTeacher());
+  syncClearBoardBtn();
   $('lockBoardBtn2').classList.toggle('hidden',!isTeacher());
   setBoardHidden(false); starBurst();
-  $('addPageBtn').classList.toggle('hidden',!isTeacher());
+  syncClearBoardBtn();
   $('endBtn').classList.toggle('hidden',!isTeacher());
   $('screenBtn').classList.toggle('hidden',!isTeacher());
   $('leaveBtn').textContent = isTeacher() ? '🚪 خروج موقت معلم' : '🚪 خروج از کلاس';
-  ensureNavGuard(); syncBoardDock();
-  initBoard(); connectWS(); startClock(); requestAnimationFrame(syncHeaderH); setTimeout(syncHeaderH,350);
+  ensureNavGuard(); syncClearBoardBtn();
+  document.body.classList.remove('panel-closed'); $('panelOpenBtn').classList.add('hidden');
+  initBoard(); connectWS(); ensureMesh(); updateMicBtn(); updateCamBtn(); startClock(); requestAnimationFrame(syncHeaderH); setTimeout(syncHeaderH,350);
 }
 function toggleTeacherSheet(){ const sh=$('teacherSheet'); sh.classList.toggle('hidden');
   if(!sh.classList.contains('hidden')) ensureNavGuard(); }
@@ -1123,7 +1197,7 @@ function onMsg(m){
   switch(m.type){
     case 'snapshot': applyState(m.state); break;
     case 'presence': S.participants=m.participants; S.teacherAway=m.teacherAway; S.ended=m.ended;
-      renderPeople(); updateBanner(); syncTiles(); syncHandBtn(); break;
+      renderPeople(); updateBanner(); syncTiles(); syncHandBtn(); connectAvPeers(); break;
     case 'chat': S.chat.push(m.msg); if(activeTab!=='chat' && m.msg.from!==S.meId){ unreadChat++; renderChatBadge(); } appendChatMsg(m.msg); break;
     case 'board-op': if(Array.isArray(S.board.pages[m.page])){ S.board.pages[m.page].push(m.op); if(m.page===S.board.currentPage) drawOp(m.op); }
       else if(m.page===S.board.currentPage) send({type:'board-request',page:m.page}); break;
@@ -1136,11 +1210,11 @@ function onMsg(m){
       redrawBoard(); pageInfo(); break;
     case 'settings': { const wasLocked=S.settings.boardLocked, wasMode=chatMode(); S.settings=m.settings; renderSettings(); updateBoardTouch();
       if(wasMode!==chatMode()) toast(CHAT_MODE_TEXT[chatMode()]);
-      if(drawing && !canDraw()){ drawing=null; redrawBoard(); }
+      if(drawing && !canDraw()){ drawing=null; updateBoardTouch(); redrawBoard(); }
       if(wasLocked!==m.settings.boardLocked) toast(m.settings.boardLocked?'🔒 تخته بسته شد؛ دانش‌آموزها نمی‌توانند بنویسند.':'🔓 تخته باز شد؛ دانش‌آموزها می‌توانند بنویسند.');
       break; }
     case 'schedule': S.schedule=m.schedule; S.entryOpen=m.entryOpen; renderSchedule(); break;
-    case 'presenter': S.presenterId=m.presenterId; renderPeople(); updateBoardTouch(); syncPublish();
+    case 'presenter': S.presenterId=m.presenterId; renderPeople(); updateBoardTouch(); syncPublish(); syncClearBoardBtn();
       toast(S.presenterId===S.meId?'تو ارائه‌دهنده شدی؛ می‌توانی روی تخته بنویسی.':'ارائه‌دهنده تغییر کرد.'); break;
     case 'present-file': S.presentedFileId=m.fileId;
       if(m.file && !S.files.find(f=>f.id===m.file.id)) S.files.push(m.file);
@@ -1174,7 +1248,7 @@ function applyState(st){
   S.presentedFileId=st.presentedFileId; S.ended=st.ended; S.teacherAway=st.teacherAway;
   S.schedule=st.schedule||{startAt:null,endAt:null}; S.entryOpen=st.entryOpen;
   $('roomTitle').textContent=st.title;
-  renderPeople(); renderChat(); renderFiles(); renderPoll(); renderSettings(); renderSchedule();
+  renderPeople(); renderChat(); renderFiles(); renderPoll(); renderSettings(); renderSchedule(); connectAvPeers(); syncClearBoardBtn();
   redrawBoard(); pageInfo(); updateBanner(); syncHandBtn();
   if(!Array.isArray(S.board.pages[S.board.currentPage])) send({type:'board-request',page:S.board.currentPage});
   if(S.presentedFileId && !isTeacher()) showFilePreview(S.files.find(f=>f.id===S.presentedFileId));
@@ -1211,8 +1285,22 @@ function mobileNav(t){
   if(t==='board'){ document.body.classList.remove('sheet-open'); if(boardHidden) setBoardHidden(false); return; }
   panelTab(t);
 }
+const PANEL_TITLES={people:'👥 حاضرین',chat:'💬 گفتگو',files:'📁 فایل‌ها',poll:'📊 نظرسنجی'};
+function closePanel(){
+  document.body.classList.remove('sheet-open');
+  if(typeof boardHidden!=='undefined' && boardHidden && window.innerWidth<=860) setBoardHidden(false);
+  document.querySelectorAll('#mobileNav button[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav==='board'));
+  if(window.innerWidth>860){ document.body.classList.add('panel-closed'); $('panelOpenBtn').classList.remove('hidden'); }
+}
+function openPanel(){
+  document.body.classList.remove('panel-closed'); $('panelOpenBtn').classList.add('hidden');
+  panelTab(activeTab||'people');
+}
+function closeTeacherSheet(){ $('teacherSheet').classList.add('hidden'); }
 function panelTab(t){
   activeTab=t; if(t==='chat'){ unreadChat=0; renderChatBadge(); }
+  const pt=$('panelTitle'); if(pt) pt.textContent=PANEL_TITLES[t]||'پنل';
+  document.body.classList.remove('panel-closed'); const pob=$('panelOpenBtn'); if(pob) pob.classList.add('hidden');
   document.querySelectorAll('.panel-tabs button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $('panelPeople').classList.toggle('hidden',t!=='people');
   $('panelChat').classList.toggle('hidden',t!=='chat');
@@ -1433,7 +1521,7 @@ function renderSettings(){
     b.textContent=locked?'🔓 باز کردن تخته':'🔒 بستن تخته'; } }
   const st=$('boardStatus'); if(st){ st.classList.toggle('closed',locked);
     st.textContent=locked?'🔴 تخته بسته است':'🟢 تخته باز است'; }
-  updateChatLock(); updateBoardTouch(); syncBoardDock();
+  updateChatLock(); updateBoardTouch(); syncClearBoardBtn();
 }
 function toggleBoardLock(){ if(!isTeacher()) return; toggleSetting('boardLocked'); }
 let boardHidden=false;
@@ -1443,30 +1531,15 @@ function setBoardHidden(h){
     b.setAttribute('aria-expanded',String(!boardHidden)); b.classList.toggle('on',boardHidden); }
   if(boardHidden){ const m=$('boardMore'); if(m) m.classList.add('hidden'); }
   else requestAnimationFrame(()=>{ resizeBoard(); redrawBoard(); });
-  syncBoardDock();
 }
 function toggleBoardVisibility(){ setBoardHidden(!boardHidden);
-  toast(boardHidden?'تخته پنهان شد؛ برای برگرداندنش دکمه شناور «نشان دادن تخته» را بزن.':'تخته برگشت 🖍️'); }
-// Teacher always gets the floating dock in-room (hide/show + lock/unlock), so the
-// controls survive panel sheets, scrolling toolbars and home/panel navigation.
-// Students get it only while their board is hidden, to bring it back.
-function boardDockState(s){
-  const visible=!!s.inRoom&&(!!s.isTeacher||!!s.boardHidden);
-  return { visible, showBtn:visible, lockBtn:!!s.inRoom&&!!s.isTeacher };
-}
-function syncBoardDock(){
-  const dock=$('boardDock'); if(!dock) return;
-  const roomEl=$('room');
-  const st=boardDockState({inRoom:!!roomEl&&!roomEl.classList.contains('hidden'),
-    isTeacher:isTeacher(), boardHidden:boardHidden});
-  dock.classList.toggle('hidden',!st.visible);
-  const sb=$('boardDockShowBtn');
-  sb.classList.toggle('hidden',!st.showBtn);
-  sb.textContent=boardHidden?'👁️ نشان دادن تخته':'🙈 پنهان کردن تخته';
-  sb.setAttribute('aria-expanded',String(!boardHidden)); sb.classList.toggle('on',boardHidden);
-  const lb=$('boardDockLockBtn'), locked=!!S.settings.boardLocked;
-  lb.classList.toggle('hidden',!st.lockBtn);
-  lb.textContent=locked?'🔓 باز کردن تخته':'🔒 بستن تخته'; lb.classList.toggle('on',locked);
+  toast(boardHidden?'تخته پنهان شد؛ برای برگرداندنش دکمه «نشان دادن تخته» بالای صفحه را بزن.':'تخته برگشت 🖍️'); }
+// Board lock/hide/clear live in the compact top toolbar row (always visible,
+// never floating over other controls). Clear is teacher/presenter only.
+function syncClearBoardBtn(){
+  const show=isTeacher()||S.presenterId===S.meId;
+  const b=$('clearBoardBtn'); if(b) b.classList.toggle('hidden',!show);
+  const ap=$('addPageBtn'); if(ap) ap.classList.toggle('hidden',!show);
 }
 function starBurst(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1500,7 +1573,6 @@ function leaveRoom(skipConfirm){
     if(!skipConfirm&&!confirm('خروج موقت معلم؟ کلاس باز می‌ماند و بچه‌ها داخل می‌مانند. برای پایان جلسه دکمه قرمز را بزن.')) return;
     send({type:'teacher-leave'});
   }
-  const dock=$('boardDock'); if(dock) dock.classList.add('hidden');
   S.intentionalClose=true; stopAV();
   if(S.ws) try{S.ws.close();}catch(_){}
   sessionStorage.removeItem('niayesh2-session');
@@ -1514,19 +1586,21 @@ function endSession(){
   }else send({type:'end-session'});
 }
 // ===== whiteboard =====
-const COLORS=['#17233b','#dc2626','#2563eb','#16a34a','#d97706','#9333ea','#ec4899','#0891b2'];
-let tool='pen', penColor=COLORS[0], drawing=null, moveMode=false, pendingTextPos=null;
+const COLORS=['#17233b','#dc2626','#f97316','#eab308','#16a34a','#0891b2','#2563eb','#9333ea','#ec4899','#ffffff'];
+let tool='pen', penColor=COLORS[0], drawing=null, moveMode=false, pendingTextPos=null, boardBgMode='plain';
 const BOARD_W=1200, BOARD_H=900, BOARD_BG='#ffffff'; // 4:3 logical board
 function boardView(){ const cv=$('board'), W=cv.width, H=cv.height;
   const scale=Math.min(W/BOARD_W,H/BOARD_H);
   return {scale, ox:(W-BOARD_W*scale)/2, oy:(H-BOARD_H*scale)/2, w:BOARD_W*scale, h:BOARD_H*scale}; }
 function updateBoardTouch(){ const cv=$('board'); if(!cv) return;
-  cv.classList.toggle('drawing', canDraw() && !moveMode); }
+  // Idle board stays scrollable (touch-action:pan-y); only an active stroke
+  // gets .drawing (touch-action:none), so drawing never traps page scroll.
+  cv.classList.toggle('drawing', !!drawing); }
 function toggleMoveMode(){ moveMode=!moveMode;
   $('moveBtn').textContent=moveMode?'✏️ نوشتن روی تخته':'✋ جابه‌جایی صفحه';
   $('moveBtn').classList.toggle('on',moveMode); updateBoardTouch(); }
 function toggleBoardMore(){ const m=$('boardMore'); m.classList.toggle('hidden');
-  $('moreBtn').setAttribute('aria-expanded',String(!m.classList.contains('hidden')));
+  const mb=$('moreBtn'); if(mb) mb.setAttribute('aria-expanded',String(!m.classList.contains('hidden')));
   if(!m.classList.contains('hidden')) ensureNavGuard(); }
 function setThickness(v){ $('penSize').value=v; penSizeChanged();
   document.querySelectorAll('[data-thick]').forEach(b=>b.classList.toggle('on',Number(b.dataset.thick)===v)); }
@@ -1542,12 +1616,15 @@ function initBoard(){
   cv.addEventListener('pointermove',boardMove);
   cv.addEventListener('pointerup',boardUp);
   cv.addEventListener('pointercancel',boardUp);
+  cv.addEventListener('touchmove',e=>{ if(drawing&&e.cancelable) e.preventDefault(); },{passive:false});
 }
 function setTool(t){ tool=t; moveMode=false; $('moveBtn').textContent='✋ جابه‌جایی صفحه'; $('moveBtn').classList.remove('on');
   document.querySelectorAll('#room [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
   $('textRow').classList.toggle('hidden',t!=='text');
   if(t==='text') setTimeout(()=>$('boardText').focus(),50);
-  updateBoardTouch(); }
+  if(t==='eraser') toast('🧽 پاک‌کن انتخاب شد؛ با انگشت یا موس روی نوشته‌ها بکش تا پاک شوند. اندازه‌اش را از «اندازه» عوض کن.');
+  if(t==='highlighter'&&penColor===COLORS[0]) setColor('#eab308');
+  penSizeChanged(); updateBoardTouch(); }
 function placeBoardText(){
   if(!canDraw()){ toast('🔒 تخته بسته است؛ معلم باید بازش کند.'); return; }
   const text=$('boardText').value.trim(); if(!text){ toast('اول متن را بنویس.'); return; }
@@ -1555,9 +1632,32 @@ function placeBoardText(){
   commitOp({kind:'text',x,y,text:text.slice(0,120),color:penColor,size:Math.max(28,Number($('penSize').value)*7)});
   $('boardText').value=''; pendingTextPos=null;
 }
-function setColor(c){ penColor=c; document.querySelectorAll('.swatch').forEach((b,i)=>b.classList.toggle('on',COLORS[i]===c)); penSizeChanged(); }
+function setColor(c){ penColor=c; document.querySelectorAll('.swatch').forEach((b,i)=>b.classList.toggle('on',COLORS[i]===c));
+  const cp=$('colorPick'); if(cp&&/^#[0-9a-f]{6}$/i.test(c)) cp.value=c; penSizeChanged(); }
+function toggleBoardBg(){
+  boardBgMode=boardBgMode==='plain'?'grid':(boardBgMode==='grid'?'lines':'plain');
+  $('gridBtn').textContent='📐 پس‌زمینه: '+(boardBgMode==='plain'?'ساده':boardBgMode==='grid'?'شطرنجی':'خط‌دار');
+  $('gridBtn').classList.toggle('on',boardBgMode!=='plain');
+  redrawBoard();
+}
+function drawBoardBg(ctx,v){
+  if(boardBgMode==='plain') return;
+  ctx.save(); ctx.beginPath(); ctx.rect(v.ox,v.oy,v.w,v.h); ctx.clip();
+  ctx.strokeStyle='rgba(37,86,214,.28)'; ctx.lineWidth=Math.max(1,v.scale*1.4);
+  const step=60*v.scale;
+  ctx.beginPath();
+  for(let y=v.oy+step;y<v.oy+v.h;y+=step){ ctx.moveTo(v.ox,y); ctx.lineTo(v.ox+v.w,y); }
+  if(boardBgMode==='grid') for(let x=v.ox+step;x<v.ox+v.w;x+=step){ ctx.moveTo(x,v.oy); ctx.lineTo(x,v.oy+v.h); }
+  ctx.stroke(); ctx.restore();
+}
 function penSizeChanged(){ const v=Number($('penSize').value);
-  const d=$('penDot'); const px=Math.max(2,Math.min(30,v)); d.style.width=px+'px'; d.style.height=px+'px'; d.style.background=penColor; }
+  const d=$('penDot'); if(!d) return;
+  const px=Math.max(2,Math.min(30,tool==='eraser'?v*1.6:v));
+  d.style.width=px+'px'; d.style.height=px+'px'; d.style.borderRadius='50%';
+  d.style.background=tool==='eraser'?'#fff':penColor;
+  d.style.border=tool==='eraser'?'2px solid #94a3b8':'none';
+  document.querySelectorAll('[data-thick]').forEach(b=>b.classList.toggle('on',Number(b.dataset.thick)===v));
+}
 function boardCtx(){ return $('board').getContext('2d'); }
 function resizeBoard(){
   const box=$('boardBox'), cv=$('board'); if(!box||!cv) return;
@@ -1574,6 +1674,7 @@ function redrawBoard(){
   ctx.save(); ctx.beginPath(); ctx.rect(v.ox,v.oy,v.w,v.h); ctx.clip();
   for(const op of (Array.isArray(S.board.pages[S.board.currentPage])?S.board.pages[S.board.currentPage]:[])) drawOp(op);
   ctx.restore();
+  drawBoardBg(ctx,v); // graph-paper overlay: eraser cannot wipe the grid
 }
 function drawOp(op){
   const cv=$('board'), ctx=boardCtx(), v=boardView();
@@ -1585,6 +1686,7 @@ function drawOp(op){
   ctx.lineWidth=Math.max(1,logicalSize*v.scale);
   if(op.kind==='stroke'){
     if(op.tool==='eraser'){ ctx.strokeStyle=BOARD_BG; ctx.lineWidth=Math.max(2,logicalSize*3.2*v.scale); }
+    if(op.tool==='highlighter'){ ctx.globalAlpha=.38; ctx.lineWidth=Math.max(3,logicalSize*4.5*v.scale); }
     ctx.beginPath();
     op.points.forEach((pt,i)=>{ const x=X(pt[0]),y=Y(pt[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
     if(op.points.length===1) ctx.lineTo(X(op.points[0][0])+0.1,Y(op.points[0][1])+0.1);
@@ -1594,6 +1696,7 @@ function drawOp(op){
     ctx.beginPath();
     if(op.shape==='line'){ ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); }
     else if(op.shape==='rect'){ ctx.rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); }
+    else if(op.shape==='triangle'){ ctx.moveTo((x1+x2)/2,Math.min(y1,y2)); ctx.lineTo(Math.min(x1,x2),Math.max(y1,y2)); ctx.lineTo(Math.max(x1,x2),Math.max(y1,y2)); ctx.closePath(); }
     else { ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2); }
     ctx.stroke();
   }else if(op.kind==='text'){
@@ -1609,15 +1712,16 @@ function boardPos(e){ const cv=$('board'), r=cv.getBoundingClientRect(), v=board
 function boardDown(e){
   if(drawing) return; // one pointer at a time
   if(moveMode || !canDraw()) return; // let the page scroll
-  e.preventDefault(); try{$('board').setPointerCapture(e.pointerId);}catch(_){}
+  e.preventDefault(); $('board').classList.add('drawing');
+  try{$('board').setPointerCapture(e.pointerId);}catch(_){}
   const [x,y]=boardPos(e), size=Number($('penSize').value);
   if(tool==='text'){
     pendingTextPos=[x,y];
     if($('boardText').value.trim()) placeBoardText();
     else { toast('متن را بنویس و «گذاشتن روی تخته» را بزن.'); $('boardText').focus(); }
-    return;
+    updateBoardTouch(); return;
   }
-  if(tool==='pen'||tool==='eraser') drawing={kind:'stroke',tool,points:[[x,y]],color:penColor,size,
+  if(tool==='pen'||tool==='eraser'||tool==='highlighter') drawing={kind:'stroke',tool,points:[[x,y]],color:penColor,size,
     strokeId:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
     pointerId:e.pointerId,sent:0,lastSend:0,page:S.board.currentPage};
   else drawing={kind:'shape',shape:tool,x1:x,y1:y,x2:x,y2:y,color:penColor,size,pointerId:e.pointerId};
@@ -1636,7 +1740,8 @@ function flushStrokeSegment(force){
 }
 function boardMove(e){
   if(!drawing||e.pointerId!==drawing.pointerId) return;
-  if(!canDraw()){ drawing=null; redrawBoard(); return; }
+  if(e.cancelable) e.preventDefault(); // active stroke: don't let the page scroll away
+  if(!canDraw()){ drawing=null; updateBoardTouch(); redrawBoard(); return; }
   const [x,y]=boardPos(e);
   if(drawing.kind==='stroke'){
     const pts=drawing.points, last=pts[pts.length-1];
@@ -1650,11 +1755,11 @@ function boardMove(e){
   }
 }
 function boardUp(e){
-  if(!drawing) return;
+  if(!drawing){ updateBoardTouch(); return; }
   if(e && e.pointerId!==undefined && e.pointerId!==drawing.pointerId) return;
   const op=drawing;
-  if(op.kind==='stroke'){ flushStrokeSegment(true); drawing=null; return; }
-  drawing=null;
+  if(op.kind==='stroke'){ flushStrokeSegment(true); drawing=null; updateBoardTouch(); return; }
+  drawing=null; updateBoardTouch();
   if(op.kind==='shape'&&Math.abs(op.x2-op.x1)<0.003&&Math.abs(op.y2-op.y1)<0.003){ redrawBoard(); return; }
   commitOp(op);
 }
@@ -1673,113 +1778,223 @@ function commitOp(op){
 }
 function undoBoard(){ if(!canDraw()){ toast('🔒 تخته بسته است؛ معلم باید بازش کند.'); return; }
   send({type:'board-undo',page:S.board.currentPage}); }
-function clearBoard(){ if(confirm('تخته این صفحه پاک شود؟')) send({type:'board-clear',page:S.board.currentPage}); }
+function redoBoard(){ if(!canDraw()){ toast('🔒 تخته بسته است؛ معلم باید بازش کند.'); return; }
+  send({type:'board-redo',page:S.board.currentPage}); }
+function clearBoard(){
+  if(!isTeacher()&&S.presenterId!==S.meId){ toast('پاک کردن همه تخته فقط برای معلم و ارائه‌دهنده است.'); return; }
+  if(confirm('همه نوشته‌های این صفحه تخته پاک شود؟')) send({type:'board-clear',page:S.board.currentPage});
+}
 function pageInfo(){ $('pageInfo').textContent='صفحه '+faNum(S.board.currentPage+1)+' از '+faNum(S.board.pages.length); }
 function changePage(d){
   const next=S.board.currentPage+d;
   if(next<0||next>=S.board.pages.length) return;
-  if(isTeacher()) send({type:'board-page',page:next});
+  if(isTeacher()||S.presenterId===S.meId) send({type:'board-page',page:next});
   else { S.board.currentPage=next;
     if(!Array.isArray(S.board.pages[next])) send({type:'board-request',page:next});
     redrawBoard(); pageInfo(); }
 }
 function addPage(){ send({type:'board-page',add:true}); }
-// ===== audio/video (WebRTC mesh, public STUN) =====
-const AV={ joined:false, joining:false, stream:null, screenStream:null, peers:new Map(), micWanted:false, camWanted:false,
-  iceQueues:new Map(), restarted:new Set() };
+// ===== audio/video (WebRTC mesh; mic and camera are SEPARATE) =====
+// Listening is automatic: entering the room joins the mesh receive-only, so the
+// teacher's voice arrives without opening your own mic/camera. The 🎤 صدا button
+// requests ONLY the microphone; the 📷 تصویر button requests ONLY the camera.
+// Every peer connection always negotiates one audio + one video m-line
+// (sendrecv transceivers), so adding a track later is a replaceTrack and the
+// offer direction can never leave a class with no audio m-line (the old bug:
+// a student who offered first published no audio track, so no voice flowed).
+const AV={ joined:false, micStream:null, camStream:null, screenStream:null,
+  micWanted:false, camWanted:false, micBusy:false, camBusy:false,
+  peers:new Map(), remoteStreams:new Map(), iceQueues:new Map(),
+  makingOffer:new Set(), ignoreOffer:new Set(), restartAt:new Map(), failToasted:new Set() };
+const me=()=>S.participants.find(p=>p.id===S.meId);
+const micAllowed=()=>isTeacher()||!!(me()&&me().micAllowed);
 const canPublishAudio=()=>isTeacher()||micAllowed()||S.presenterId===S.meId;
 const canPublishVideo=()=>isTeacher()||S.presenterId===S.meId;
-const ICE={ iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}] };
-const me=()=>S.participants.find(p=>p.id===S.meId);
-const micAllowed=()=>isTeacher()||(me()&&me().micAllowed);
+// STUN + free public TURN fallback (OpenRelay) for strict/symmetric NATs.
+const ICE={ iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+], iceCandidatePoolSize:4 };
+const micTrack=()=>AV.micStream?AV.micStream.getAudioTracks()[0]||null:null;
+const camTrack=()=>AV.camStream?AV.camStream.getVideoTracks()[0]||null:null;
+const screenTrack=()=>AV.screenStream?AV.screenStream.getVideoTracks()[0]||null:null;
+const micLive=()=>{ const t=micTrack(); return !!(t&&t.readyState==='live'); };
+const camLive=()=>{ const t=camTrack(); return !!(t&&t.readyState==='live'); };
 
-async function toggleAV(){ AV.joined?stopAV():joinAV(); }
-async function joinAV(){
-  if(AV.joined||AV.joining) return; AV.joining=true;
-  try{ await joinAVInner(); } finally { AV.joining=false; }
+function ensureMesh(){
+  if(AV.joined) return;
+  AV.joined=true;
+  send({type:'av-join'}); // if WS is not open yet, ws.onopen re-sends it
+  connectAvPeers();
 }
-async function joinAVInner(){
-  AV.camWanted=isTeacher();
-  try{
-    AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,
-      video:isTeacher()?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}:false});
-  }catch(err){
-    AV.camWanted=false;
-    try{ AV.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false}); }
-    catch(_){
-      toast('اجازه میکروفون داده نشد. روی علامت قفل کنار نشانی سایت بزن و اجازه میکروفون و دوربین را فعال کن، بعد دوباره تلاش کن.');
-      return;
-    }
+function connectAvPeers(){
+  if(!AV.joined||!S.meId) return;
+  for(const p of S.participants){
+    if(p.id===S.meId||!p.avJoined||!p.connected||p.kicked) continue;
+    if(AV.peers.has(p.id)) continue;
+    peerConn(p.id);
+    if(S.meId<p.id) makeOffer(p.id); // one side offers first; perfect negotiation handles the rest
   }
-  AV.joined=true; AV.micWanted=true;
-  applyMicState();
-  $('avBtn').textContent='🔇 قطع صدا و تصویر';
-  $('micBtn').classList.remove('hidden'); $('camBtn').classList.remove('hidden');
-  addTile(S.meId,S.name+' (تو)',AV.stream,true);
-  send({type:'av-join'});
-  // I offer to existing AV peers with larger id; smaller-id peers offer to me (avoids glare).
-  for(const p of S.participants) if(p.id!==S.meId&&p.avJoined&&p.connected&&p.id>S.meId) makeOffer(p.id);
-  reportMedia();
 }
 function stopAV(){
-  if(!AV.joined&&!AV.stream) return;
-  AV.joined=false;
+  AV.joined=false; AV.micWanted=false; AV.camWanted=false;
   for(const id of [...AV.peers.keys()]) closePeer(id);
-  if(AV.stream) AV.stream.getTracks().forEach(t=>t.stop());
-  if(AV.screenStream) AV.screenStream.getTracks().forEach(t=>t.stop());
-  AV.stream=null; AV.screenStream=null;
+  for(const st of [AV.micStream,AV.camStream,AV.screenStream]) if(st) st.getTracks().forEach(t=>t.stop());
+  AV.micStream=null; AV.camStream=null; AV.screenStream=null;
   $('videos').innerHTML='';
-  $('avBtn').textContent='🎧 صدا و تصویر';
-  $('micBtn').classList.add('hidden'); $('camBtn').classList.add('hidden');
   const sb=$('screenBtn'); if(sb){ sb.textContent='🖥️ اشتراک صفحه'; sb.classList.remove('on'); }
-  AV.micWanted=false; AV.camWanted=false;
+  $('soundUnlockBtn').classList.add('hidden');
+  updateMicBtn(); updateCamBtn();
   send({type:'av-leave'}); reportMedia();
 }
-function applyMicState(){
-  if(!AV.stream) return;
-  const on=AV.micWanted&&micAllowed();
-  AV.stream.getAudioTracks().forEach(t=>t.enabled=on);
-  $('micBtn').textContent=on?'🎙️ میکروفون روشن است':(micAllowed()?'🔇 میکروفون بسته است':'🔒 میکروفون قفل است (دست بلند کن)');
-  $('micBtn').classList.toggle('on',on);
-  reportMedia();
+// ---- separate microphone ----
+function updateMicBtn(){
+  const b=$('micBtn'); if(!b) return;
+  const on=micLive()&&micTrack().enabled;
+  b.textContent=on?'🎤 صدا: روشن':(micLive()?'🔒 صدا: بسته (معلم بست)':'🎤 صدا: خاموش');
+  b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
 }
-function toggleMic(){
-  if(!micAllowed()){ toast('میکروفونت قفل است؛ دست بلند کن تا معلم صدایت را باز کند.'); return; }
-  AV.micWanted=!AV.micWanted; applyMicState();
+function applyMicState(){
+  const t=micTrack();
+  if(t) t.enabled=!!(AV.micWanted&&canPublishAudio());
+  updateMicBtn(); reportMedia(); syncLocalTile();
+}
+async function toggleMic(){
+  if(AV.micBusy) return;
+  ensureMesh(); unlockAudio();
+  if(micLive()){ // turn ONLY the microphone off
+    AV.micWanted=false;
+    for(const pc of AV.peers.values()){ const tr=pc.getTransceivers().find(x=>x.sender&&x.receiver&&x.receiver.track&&x.receiver.track.kind==='audio')
+      ||pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind==='audio');
+      if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
+    AV.micStream.getTracks().forEach(t=>t.stop()); AV.micStream=null;
+    updateMicBtn(); reportMedia(); syncLocalTile();
+    toast('میکروفون بسته شد.');
+    return;
+  }
+  if(!canPublishAudio()){ toast('میکروفونت قفل است؛ دست بلند کن تا معلم صدایت را باز کند، بعد دکمه «🎤 صدا» را بزن.'); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('مرورگرت میکروفون را پشتیبانی نمی‌کند؛ با کروم یا مرورگر به‌روز وارد شو.'); return; }
+  AV.micBusy=true; $('micBtn').textContent='🎤 در حال باز کردن میکروفون…';
+  try{
+    // ONLY audio is requested here — the camera is never touched by this button.
+    AV.micStream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}, video:false});
+  }catch(err){
+    AV.micStream=null; updateMicBtn();
+    toast(err&&err.name==='NotFoundError'?'میکروفونی روی این دستگاه پیدا نشد.'
+      :'اجازه میکروفون داده نشد. روی علامت قفل کنار نشانی سایت بزن، اجازه میکروفون را فعال کن و دوباره دکمه «🎤 صدا» را بزن.');
+    return;
+  }finally{ AV.micBusy=false; }
+  AV.micWanted=true;
+  const track=micTrack();
+  track.onended=()=>{ if(AV.micStream&&AV.micStream.getAudioTracks()[0]===track){ AV.micStream=null; AV.micWanted=false; updateMicBtn(); reportMedia(); syncLocalTile(); } };
+  applyMicState();
+  for(const [id,pc] of AV.peers) publishTrack(id,pc,track);
+  connectAvPeers();
+  toast('میکروفون روشن شد؛ حالا صدایت می‌رود. 🎤');
+}
+// ---- separate camera ----
+function updateCamBtn(){
+  const b=$('camBtn'); if(!b) return;
+  const on=camLive()&&camTrack().enabled;
+  b.textContent=on?'📷 تصویر: روشن':'📷 تصویر: خاموش';
+  b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
 }
 async function toggleCam(){
-  if(!AV.stream) return;
-  if(!canPublishVideo()){ toast('دوربین دانش‌آموز فقط وقتی ارائه‌دهنده باشی باز می‌شود.'); return; }
-  if(!AV.stream.getVideoTracks().length){
-    try{ const vs=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}});
-      const track=vs.getVideoTracks()[0]; AV.stream.addTrack(track);
-      for(const pc of AV.peers.values()){ const sender=pc.getSenders().find(x=>x.track&&x.track.kind==='video');
-        if(sender) sender.replaceTrack(track); else pc.addTrack(track,AV.stream); }
-      for(const id of AV.peers.keys()) makeOffer(id);
-      addTile(S.meId,S.name+' (تو)',AV.stream,true);
-    }catch(_){ toast('اجازه دوربین داده نشد.'); return; }
+  if(AV.camBusy) return;
+  ensureMesh(); unlockAudio();
+  if(camLive()){ // turn ONLY the camera off
+    AV.camWanted=false;
+    if(!screenTrack()) for(const pc of AV.peers.values()){
+      const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
+    AV.camStream.getTracks().forEach(t=>t.stop()); AV.camStream=null;
+    updateCamBtn(); reportMedia(); syncLocalTile();
+    toast('دوربین بسته شد.');
+    return;
   }
-  AV.camWanted=!AV.camWanted;
-  AV.stream.getVideoTracks().forEach(t=>t.enabled=AV.camWanted);
-  $('camBtn').textContent=AV.camWanted?'📷 دوربین روشن است':'🚫 دوربین بسته است';
-  $('camBtn').classList.toggle('on',AV.camWanted);
-  reportMedia();
+  if(!canPublishVideo()){ toast('دوربین دانش‌آموز فقط وقتی ارائه‌دهنده باشی باز می‌شود.'); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('مرورگرت دوربین را پشتیبانی نمی‌کند؛ با کروم یا مرورگر به‌روز وارد شو.'); return; }
+  AV.camBusy=true; $('camBtn').textContent='📷 در حال باز کردن دوربین…';
+  try{
+    // ONLY video is requested here — the microphone is never touched by this button.
+    AV.camStream=await navigator.mediaDevices.getUserMedia({
+      audio:false, video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}});
+  }catch(err){
+    AV.camStream=null; updateCamBtn();
+    toast(err&&err.name==='NotFoundError'?'دوربینی روی این دستگاه پیدا نشد.'
+      :'اجازه دوربین داده نشد. روی علامت قفل کنار نشانی سایت بزن، اجازه دوربین را فعال کن و دوباره دکمه «📷 تصویر» را بزن.');
+    return;
+  }finally{ AV.camBusy=false; }
+  AV.camWanted=true;
+  const track=camTrack(); track.enabled=true;
+  track.onended=()=>{ if(AV.camStream&&AV.camStream.getVideoTracks()[0]===track){ AV.camStream=null; AV.camWanted=false; updateCamBtn(); reportMedia(); syncLocalTile(); } };
+  if(!screenTrack()) for(const [id,pc] of AV.peers) publishTrack(id,pc,track);
+  connectAvPeers();
+  updateCamBtn(); reportMedia(); syncLocalTile();
+  toast('دوربین روشن شد. 📷');
+}
+function videoTransceiver(pc){
+  return pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video')
+      || pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind==='video') || null;
+}
+function publishTrack(id,pc,track){
+  const tr=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind===track.kind)
+        || pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind===track.kind);
+  if(tr){ tr.sender.replaceTrack(track).catch(()=>{}); return; } // negotiated m-line: no renegotiation needed
+  pc.addTrack(track,new MediaStream([track]));
+  makeOffer(id);
 }
 function reportMedia(){
-  const audio=AV.stream?AV.stream.getAudioTracks()[0]:null;
-  const video=AV.stream?AV.stream.getVideoTracks()[0]:null;
-  send({type:'media-state',avJoined:AV.joined,micOn:!!(audio&&audio.enabled),camOn:!!(video&&video.enabled)});
+  const a=micTrack(), v=screenTrack()||camTrack();
+  send({type:'media-state',avJoined:AV.joined,
+    micOn:!!(a&&a.enabled&&a.readyState==='live'),
+    camOn:!!(v&&v.enabled&&v.readyState==='live')});
 }
 function onMicPermission(m){
-  if(m.id!==S.meId&&m.id!=='all') return;
+  if(m.id!==S.meId&&m.id!=='all'){
+    syncTiles(); return; // someone else: presence update also refreshes receiver mute
+  }
   const p=me(); if(p) p.micAllowed=m.allow;
-  syncTiles();
-  if(m.allow){ toast('معلم صدایت را باز کرد؛ حالا می‌توانی حرف بزنی.'); syncPublish();
-    if(!AV.joined){ toast('دکمه «صدا و تصویر» را بزن و به مرورگر اجازه بده.'); }
-    AV.micWanted=true; S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
-  }else{ toast('معلم صدایت را بست.'); syncPublish(); }
+  if(m.allow){
+    S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
+    if(micLive()){ AV.micWanted=true; toast('معلم صدایت را باز کرد؛ میکروفونت روشن است. 🎤'); }
+    else toast('معلم صدایت را باز کرد؛ دکمه «🎤 صدا» را بزن تا حرف بزنی.');
+  }else{
+    toast('معلم صدایت را بست.');
+  }
+  applyMicState(); syncTiles();
+}
+function syncPublish(){
+  // Presenter / permission changes: never auto-open mic or camera (separate buttons),
+  // but stop publishing video if the presenter role was taken away.
+  if(!canPublishVideo()&&camLive()&&!isTeacher()){
+    AV.camWanted=false;
+    if(!screenTrack()) for(const pc of AV.peers.values()){ const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
+    AV.camStream.getTracks().forEach(t=>t.stop()); AV.camStream=null;
+    updateCamBtn(); toast('ارائه‌دهنده نیستی؛ دوربینت بسته شد.');
+  }
   applyMicState();
 }
+// ---- tiles + autoplay unlock ----
+function tryPlay(v){
+  if(!v||!v.srcObject) return;
+  const pr=v.play();
+  if(pr&&pr.catch) pr.catch(()=>{ if(!v.muted) $('soundUnlockBtn').classList.remove('hidden'); });
+}
+function unlockAudio(){
+  let any=false;
+  document.querySelectorAll('#videos .tile video').forEach(v=>{
+    if(v.closest('.tile').id==='tile-'+S.meId) return;
+    if(!v.muted){ any=true; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  });
+  // Hide the button on a user gesture; if playback is still blocked it reappears via tryPlay.
+  $('soundUnlockBtn').classList.add('hidden');
+  return any;
+}
+document.addEventListener('pointerdown',()=>{ unlockAudio(); },{passive:true});
 function addTile(id,name,stream,muted){
   let tile=document.getElementById('tile-'+id);
   if(!tile){
@@ -1789,104 +2004,131 @@ function addTile(id,name,stream,muted){
   }
   tile.querySelector('.nm').textContent=name;
   const v=tile.querySelector('video');
-  if(v.srcObject!==stream) v.srcObject=stream;
+  v.muted=!!muted; v.volume=1;
+  if(stream&&v.srcObject!==stream) v.srcObject=stream;
+  tryPlay(v);
   return tile;
+}
+function syncLocalTile(){
+  const tracks=[];
+  if(micLive()) tracks.push(micTrack());
+  const v=screenTrack()||camTrack();
+  if(v&&v.readyState==='live') tracks.push(v);
+  const tile=document.getElementById('tile-'+S.meId);
+  if(!tracks.length){ if(tile) tile.remove(); return; }
+  const t=addTile(S.meId,S.name+' (تو)',new MediaStream(tracks),true);
+  t.classList.toggle('teacher-tile',isTeacher());
+  t.classList.toggle('screen-tile',!!screenTrack());
+  t.querySelector('.mic').textContent=(micLive()&&micTrack().enabled)?'🎙':'🔇';
 }
 function syncTiles(){
   for(const p of S.participants){
     const tile=document.getElementById('tile-'+p.id);
     if(!tile) continue;
-    tile.querySelector('.mic').textContent=p.micOn?'🎙':'🔇';
+    if(p.id!==S.meId) tile.querySelector('.mic').textContent=p.micOn?'🎙':'🔇';
     tile.classList.toggle('teacher-tile',p.role==='teacher');
-    // Receiver-side mute: never play a student whose mic the teacher has not allowed.
     const v=tile.querySelector('video');
-    if(p.id===S.meId) v.muted=true;
-    else v.muted = (p.role==='student' && !p.micAllowed);
+    // Receiver-side mute: never play a student the teacher has not allowed
+    // (a presenter student may speak even without micAllowed).
+    const muted=p.id===S.meId||(p.role==='student'&&!p.micAllowed&&S.presenterId!==p.id);
+    if(v.muted!==muted){ v.muted=muted; if(!muted) tryPlay(v); }
   }
 }
+// ---- peer connections (perfect negotiation) ----
 function peerConn(id){
   let pc=AV.peers.get(id);
-  if(pc) return pc;
+  if(pc&&pc.connectionState!=='closed') return pc;
   pc=new RTCPeerConnection(ICE);
   AV.peers.set(id,pc);
-  if(AV.stream) for(const t of AV.stream.getTracks()){
-    if(t.kind==='audio' && !canPublishAudio()) continue;   // students publish audio only when allowed/presenter
-    if(t.kind==='video' && (!canPublishVideo() || AV.screenStream)) continue;
-    pc.addTrack(t,AV.stream);
-  }
-  if(AV.screenStream && isTeacher()){
-    const st=AV.screenStream.getVideoTracks()[0];
-    if(st && !pc.getSenders().some(x=>x.track===st)) pc.addTrack(st,AV.screenStream);
-  }
-  pc.onicecandidate=e=>{ if(e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate}}); };
+  // Always negotiate audio + video m-lines, even receive-only.
+  const a=micTrack();
+  if(a) pc.addTrack(a,new MediaStream([a])); else pc.addTransceiver('audio',{direction:'sendrecv'});
+  const v=screenTrack()||camTrack();
+  if(v) pc.addTrack(v,new MediaStream([v])); else pc.addTransceiver('video',{direction:'sendrecv'});
+  pc.onicecandidate=e=>{ if(e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); };
   pc.ontrack=e=>{
+    let stream=AV.remoteStreams.get(id);
+    if(!stream){ stream=new MediaStream(); AV.remoteStreams.set(id,stream); }
+    if(!stream.getTracks().includes(e.track)) stream.addTrack(e.track);
+    if(e.streams&&e.streams[0]) for(const t of e.streams[0].getTracks())
+      if(!stream.getTracks().includes(t)) stream.addTrack(t);
     const p=S.participants.find(x=>x.id===id);
-    const tile=addTile(id,p?p.name:'دانش‌آموز',e.streams[0],false);
+    const tile=addTile(id,p?p.name:'دانش‌آموز',stream,false);
     if(p&&p.role==='teacher') tile.classList.add('teacher-tile');
-    syncTiles(); // receiver-side mute immediately, before any presence update
+    syncTiles();
   };
+  pc.onnegotiationneeded=()=>makeOffer(id);
   pc.onconnectionstatechange=()=>{
-    if(pc.connectionState==='failed' && !AV.restarted.has(id)){
-      AV.restarted.add(id);
-      try{ pc.restartIce(); }catch(_){}
-      if(S.meId<id) makeOffer(id);
-      else send({type:'signal',to:id,data:{restart:true}});
-    }else if(pc.connectionState==='closed') closePeer(id);
+    if(pc.connectionState==='connected'){ AV.failToasted.delete(id); syncTiles(); }
+    else if(pc.connectionState==='failed') restartPeer(id,pc);
+    else if(pc.connectionState==='disconnected'){
+      setTimeout(()=>{ if(AV.peers.get(id)===pc&&pc.connectionState==='disconnected') restartPeer(id,pc); },5000);
+    }
+    else if(pc.connectionState==='closed') closePeer(id);
   };
   return pc;
 }
-function syncPublish(){
-  if(!AV.joined||!AV.stream) return;
-  for(const [id,pc] of AV.peers){
-    let changed=false;
-    for(const t of AV.stream.getTracks()){
-      if(t.kind==='video' && AV.screenStream) continue;
-      const allowed=t.kind==='audio'?canPublishAudio():canPublishVideo();
-      const sender=pc.getSenders().find(x=>x.track===t);
-      if(allowed && !sender){ pc.addTrack(t,AV.stream); changed=true; }
-      if(!allowed && sender){ try{pc.removeTrack(sender);}catch(_){} changed=true; }
-    }
-    if(changed) makeOffer(id);
+function restartPeer(id,pc){
+  const last=AV.restartAt.get(id)||0;
+  if(Date.now()-last<8000) return;
+  AV.restartAt.set(id,Date.now());
+  try{ pc.restartIce(); }catch(_){}
+  makeOffer(id);
+  if(!AV.failToasted.has(id)){
+    AV.failToasted.add(id);
+    toast('صدا در حال وصل‌شدن دوباره است؛ اگر وصل نشد اینترنت را عوض کن (وای‌فای/داده) و صفحه را تازه کن.');
   }
-  applyMicState();
 }
 async function makeOffer(id){
-  if(!AV.joined) return;
+  if(!AV.joined||AV.makingOffer.has(id)) return;
   const pc=peerConn(id);
+  AV.makingOffer.add(id);
   try{
     const offer=await pc.createOffer();
+    if(pc.signalingState!=='stable') return; // collision: perfect negotiation resolves it
     await pc.setLocalDescription(offer);
     send({type:'signal',to:id,data:{sdp:pc.localDescription}});
-  }catch(_){}
+  }catch(_){}finally{ AV.makingOffer.delete(id); }
 }
 function onPeerAvJoin(id){
   if(!AV.joined||id===S.meId) return;
-  if(S.meId<id) makeOffer(id); // smaller id offers
+  const pc=AV.peers.get(id);
+  if(pc&&pc.connectionState==='connected') return;
+  peerConn(id);
+  if(S.meId<id) makeOffer(id);
+  else send({type:'signal',to:id,data:{hello:true}}); // ask the smaller-id side to offer
 }
 async function flushIceQueue(id,pc){
   const q=AV.iceQueues.get(id)||[]; AV.iceQueues.delete(id);
   for(const c of q) await pc.addIceCandidate(c).catch(()=>{});
 }
 async function onSignal(from,data){
-  if(!AV.joined||!data) return;
+  if(!data) return;
+  if(!AV.joined) ensureMesh();
   const pc=peerConn(from);
+  const polite=S.meId>from;
   try{
-    if(data.restart){ try{pc.restartIce();}catch(_){} makeOffer(from); return; }
+    if(data.hello){ if(S.meId<from) makeOffer(from); return; }
+    if(data.restart){ restartPeer(from,pc); return; }
     if(data.sdp){
       if(data.sdp.type==='offer'){
-        if(pc.signalingState!=='stable'){
-          if(S.meId<from) return;
-          await pc.setLocalDescription({type:'rollback'}).catch(()=>{});
-        }
+        const ready=!AV.makingOffer.has(from)&&pc.signalingState==='stable';
+        if(!ready&&!polite){ AV.ignoreOffer.add(from); return; }
+        AV.ignoreOffer.delete(from);
+        if(pc.signalingState!=='stable') await pc.setLocalDescription({type:'rollback'}).catch(()=>{});
         await pc.setRemoteDescription(data.sdp);
         await flushIceQueue(from,pc);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
         send({type:'signal',to:from,data:{sdp:pc.localDescription}});
       }else if(data.sdp.type==='answer'){
-        if(pc.signalingState!=='stable'){ await pc.setRemoteDescription(data.sdp); await flushIceQueue(from,pc); }
+        if(pc.signalingState==='have-local-offer'){
+          await pc.setRemoteDescription(data.sdp);
+          await flushIceQueue(from,pc);
+        }
       }
     }else if(data.candidate){
+      if(AV.ignoreOffer.has(from)) return;
       if(!pc.remoteDescription){
         if(!AV.iceQueues.has(from)) AV.iceQueues.set(from,[]);
         AV.iceQueues.get(from).push(data.candidate);
@@ -1896,41 +2138,36 @@ async function onSignal(from,data){
 }
 function closePeer(id){
   const pc=AV.peers.get(id);
-  AV.iceQueues.delete(id); AV.restarted.delete(id);
+  AV.iceQueues.delete(id); AV.makingOffer.delete(id); AV.ignoreOffer.delete(id);
+  AV.restartAt.delete(id); AV.remoteStreams.delete(id);
   if(pc){ try{pc.close();}catch(_){} AV.peers.delete(id); }
   const tile=document.getElementById('tile-'+id); if(tile) tile.remove();
 }
+// ---- screen share (teacher; replaces only the video sender) ----
 async function toggleScreen(){
   if(!isTeacher()) return;
+  ensureMesh();
   if(AV.screenStream){ stopScreen(); return; }
-  if(!AV.joined){ toast('اول به صدا و تصویر وصل شو.'); return; }
   try{
-    AV.screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});
+    AV.screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
   }catch(_){ toast('اشتراک صفحه لغو شد.'); return; }
-  const track=AV.screenStream.getVideoTracks()[0];
+  const track=screenTrack();
   track.onended=stopScreen;
-  for(const pc of AV.peers.values()){
-    const sender=pc.getSenders().find(s=>s.track&&s.track.kind==='video');
-    if(sender) sender.replaceTrack(track);
-    else { pc.addTrack(track,AV.screenStream); }
-  }
-  addTile(S.meId,S.name+' (صفحه تو)',AV.screenStream,true).classList.add('teacher-tile','screen-tile');
+  for(const [id,pc] of AV.peers) publishTrack(id,pc,track);
+  connectAvPeers();
+  syncLocalTile(); reportMedia();
   $('screenBtn').textContent='⏹️ توقف اشتراک صفحه'; $('screenBtn').classList.add('on');
-  // renegotiate with peers that had no video sender
-  for(const id of AV.peers.keys()) makeOffer(id);
+  toast('صفحه‌ات برای بچه‌ها نمایش داده می‌شود.');
 }
 function stopScreen(){
   if(!AV.screenStream) return;
   AV.screenStream.getTracks().forEach(t=>t.stop()); AV.screenStream=null;
-  const cam=AV.stream?AV.stream.getVideoTracks()[0]:null;
-  for(const [id,pc] of AV.peers){
-    const sender=pc.getSenders().find(s=>s.track&&s.track.kind==='video');
-    if(sender&&cam) sender.replaceTrack(cam);
-    else if(sender){ try{pc.removeTrack(sender);}catch(_){} makeOffer(id); }
-  }
-  if(AV.stream) addTile(S.meId,S.name+' (تو)',AV.stream,true);
+  const cam=camLive()?camTrack():null;
+  for(const pc of AV.peers.values()){ const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(cam).catch(()=>{}); }
+  syncLocalTile(); reportMedia();
   $('screenBtn').textContent='🖥️ اشتراک صفحه'; $('screenBtn').classList.remove('on');
 }
+
 
 if(window.visualViewport){
   const vv=window.visualViewport, baseH=vv.height;
