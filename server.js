@@ -15,6 +15,16 @@ const MAX_BOARD_OPS_PER_PAGE = 6000;
 const MAX_CHAT = 500;
 
 const app = express();
+app.set('trust proxy', 1);
+app.use((_req,res,next)=>{ res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss:; " +
+    "font-src 'self' data:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
+    "form-action 'self'; frame-ancestors 'self'");
+  res.setHeader('X-Frame-Options','SAMEORIGIN');
+  res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  res.setHeader('Referrer-Policy','same-origin'); next(); });
 app.use(express.json({ limit: '256kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 // Shareable student join link: /class/123456 (contains ONLY the class code, never teacher token/PIN)
@@ -26,7 +36,10 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX
 const classes = new Map();
 // Master teacher password protects the admin view (list of grade links + teacher PINs).
 // CHANGE IT on Render: set env MASTER_TEACHER_PASSWORD. Default below is only for first setup.
-const MASTER_PASSWORD = process.env.MASTER_TEACHER_PASSWORD || process.env.TEACHER_CREATE_PASSWORD || 'niayesh2-teacher';
+const MASTER_PASSWORD = process.env.MASTER_TEACHER_PASSWORD || process.env.TEACHER_CREATE_PASSWORD || null;
+if (!MASTER_PASSWORD) console.warn('MASTER_TEACHER_PASSWORD is not set: admin and master teacher login are disabled (fail-closed).');
+// Ephemeral secret so grade PINs are unguessable when no master password is configured.
+const PIN_SECRET = MASTER_PASSWORD || crypto.randomBytes(32).toString('hex');
 const GRADES = [
   ['grade1','کلاس اول'],['grade2','کلاس دوم'],['grade3','کلاس سوم'],
   ['grade4','کلاس چهارم'],['grade5','کلاس پنجم'],['grade6','کلاس ششم'],
@@ -34,7 +47,7 @@ const GRADES = [
 // Teacher PIN per grade is derived from the master password, so it is permanent
 // across restarts (and changes if the master password changes). Only its hash is stored on the class.
 function derivePin(slug){
-  const h = crypto.createHmac('sha256', MASTER_PASSWORD).update('pin:'+slug).digest();
+  const h = crypto.createHmac('sha256', PIN_SECRET).update('pin:'+slug).digest();
   return String(100000 + (h.readUInt32BE(0) % 900000));
 }
 
@@ -56,23 +69,27 @@ const clean = (s, max) => String(s == null ? '' : s).trim().slice(0, max);
 const normalizeSecret = v => String(v == null ? '' : v).trim()
   .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-const secretEq = (input, expected) => safeEq(hash(normalizeSecret(input)), hash(normalizeSecret(expected)));
+const secretEq = (input, expected) => !!expected && safeEq(hash(normalizeSecret(input)), hash(normalizeSecret(expected)));
+const normalizeName = v => clean(v,60).replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
+const opPoints = op => op && op.kind==='stroke' && Array.isArray(op.points) ? op.points.length : 1;
+function recountBoardPoints(cls){ cls.boardPoints = cls.boardPages.reduce((sum,pg)=>sum+pg.reduce((a,op)=>a+opPoints(op),0),0); return cls.boardPoints; }
+const touch = cls => { if (cls) cls.lastActivityAt = now(); };
 
 function newCode() {
   for (let i = 0; i < 200; i++) {
-    const c = String(Math.floor(100000 + Math.random() * 900000));
+    const c = String(crypto.randomInt(100000, 1000000));
     if (!classes.has(c)) return c;
   }
   throw new Error('no code available');
 }
 
-function makeParticipant(name, role) {
+function makeParticipant(name, role, deviceId) {
   return {
     id: uid(), name, role, tokenHash: null,
     joinedAt: now(), lastJoinAt: now(), leftAt: null,
     connected: false, hand: false,
     micAllowed: role === 'teacher', micOn: false, camOn: false, avJoined: false,
-    kicked: false, totalMs: 0, sessionStart: null, ws: null,
+    kicked: false, totalMs: 0, sessionStart: null, ws: null, deviceId: clean(deviceId,80)||null,
   };
 }
 
@@ -85,7 +102,7 @@ function publicParticipant(p) {
   };
 }
 
-function snapshot(cls) {
+function snapshot(cls, viewer) {
   return {
     code: cls.code, title: cls.title, teacherName: cls.teacherName,
     ended: cls.ended, teacherAway: cls.teacherAway, createdAt: cls.createdAt, sessionActive: !!cls.sessionActive,
@@ -93,13 +110,20 @@ function snapshot(cls) {
     presenterId: cls.presenterId, presentedFileId: cls.presentedFileId,
     schedule: cls.schedule, entryOpen: !!cls.entryOpen, serverNow: now(),
     participants: [...cls.participants.values()].map(publicParticipant),
-    board: { pages: cls.boardPages, currentPage: cls.currentPage },
-    chat: cls.chat.slice(-200),
-    files: cls.files.map(f => ({ id: f.id, name: f.name, size: f.size, by: f.by, at: f.at })),
+    board: { pages: cls.boardPages.map((pg,i)=> i===cls.currentPage ? pg : null), currentPage: cls.currentPage },
+    chat: cls.chat.slice(-50),
+    files: cls.files.map(f => ({ id: f.id, name: f.name, size: f.size, mime: f.mime, by: f.by, at: f.at })),
     poll: cls.poll ? {
       id: cls.poll.id, question: cls.poll.question, options: cls.poll.options,
-      open: cls.poll.open, votes: cls.poll.votes,
-      counts: cls.poll.options.map((_, i) => Object.values(cls.poll.votes).filter(v => v === i).length),
+      open: cls.poll.open,
+      votes: viewer && viewer.role==='teacher' ? cls.poll.votes
+        : (viewer && cls.poll.votes[viewer.id]!==undefined ? { [viewer.id]: cls.poll.votes[viewer.id] } : {}),
+      // Students must not see live counts while the poll is open (herding); teacher always sees,
+      // everyone sees after close. Zeros (not real counts) are sent to students while open.
+      countsHidden: !!(cls.poll.open && !(viewer && viewer.role==='teacher')),
+      counts: (cls.poll.open && !(viewer && viewer.role==='teacher'))
+        ? cls.poll.options.map(() => 0)
+        : cls.poll.options.map((_, i) => Object.values(cls.poll.votes).filter(v => v === i).length),
     } : null,
   };
 }
@@ -111,6 +135,7 @@ function broadcast(cls, msg, exceptId) {
     if (p.ws && p.ws.readyState === 1) { try { p.ws.send(data); } catch (_) {} }
   }
 }
+function broadcastPoll(cls){ for(const p of cls.participants.values()) if(p.ws&&p.ws.readyState===1){ try{p.ws.send(JSON.stringify({type:'poll',poll:snapshot(cls,p).poll}));}catch(_){} } }
 const broadcastPresence = cls => broadcast(cls, { type: 'presence', participants: [...cls.participants.values()].map(publicParticipant), teacherAway: cls.teacherAway, ended: cls.ended });
 
 function auth(req, cls) {
@@ -127,6 +152,33 @@ function getClass(req, res) {
   return cls;
 }
 
+const csvCell = v => { let t=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; };
+function attendanceCsv(cls){
+  const fmt = ts => ts ? new Date(ts).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' }) : '';
+  const rows = [['نام','نقش','ساعت ورود','آخرین خروج','مدت حضور (دقیقه)','وضعیت']];
+  for (const p of cls.participants.values()) {
+    const dur = Math.round((p.totalMs + (p.sessionStart ? now()-p.sessionStart : 0))/60000);
+    rows.push([p.name, p.role==='teacher'?'معلم':'دانش‌آموز', fmt(p.joinedAt), fmt(p.leftAt), dur,
+      p.kicked?'اخراج‌شده':p.connected?'حاضر':'خارج‌شده']);
+  }
+  return '\ufeff' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function endSession(cls){
+  // Archive attendance BEFORE closing/invalidating, keep teacher hash for later download.
+  for (const p of cls.participants.values()) {
+    if (p.sessionStart) { p.totalMs += now()-p.sessionStart; p.sessionStart=null; }
+    if (!p.leftAt) p.leftAt = now();
+    if (p.role==='teacher' && p.tokenHash) cls.archivedTeacherHash = p.tokenHash;
+  }
+  cls.lastAttendanceCsv = attendanceCsv(cls);
+  cls.ended=true; cls.sessionActive=false; cls.entryOpen=false;
+  if (cls.poll) cls.poll.open=false;
+  broadcast(cls,{type:'ended'}); broadcastPresence(cls);
+  for (const p of cls.participants.values()) {
+    p.tokenHash=null; p.connected=false; p.avJoined=false; p.micOn=false; p.camOn=false;
+    if (p.ws) { const ws=p.ws; p.ws=null; try{ws.close(4004,'ended');}catch(_){} }
+  }
+}
 // ---------- HTTP API ----------
 app.get('/healthz', (_req, res) => res.json({ ok: true, classes: classes.size }));
 
@@ -165,14 +217,14 @@ app.post('/api/classes', (req, res) => {
   const code = newCode();
   const teacher = makeParticipant(teacherName, 'teacher');
   const teacherRaw = issueToken(teacher);
-  const teacherPin = String(Math.floor(100000 + Math.random() * 900000));
+  const teacherPin = String(crypto.randomInt(100000, 1000000));
   const cls = {
-    code, title, teacherName, createdAt: now(), ended: false, teacherAway: false,
+    code, title, teacherName, createdAt: now(), lastActivityAt: now(), ended: false, teacherAway: false,
     teacherPinHash: hash(teacherPin),
     entryLocked: false, chatLocked: false, boardLocked: true, sessionActive: true,
     schedule: { startAt: null, endAt: null }, entryOpen: true,
     presenterId: null, presentedFileId: null,
-    participants: new Map([[teacher.id, teacher]]),
+    participants: new Map([[teacher.id, teacher]]), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null,
     boardPages: [[]], currentPage: 0, chat: [], files: [], poll: null,
   };
   classes.set(code, cls);
@@ -181,44 +233,88 @@ app.post('/api/classes', (req, res) => {
 });
 
 app.post('/api/classes/:code/join', (req, res) => {
-  if (rateLimited(req.ip, 'join', 30, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
+  // Generous per-IP limit (whole school may share one NAT IP), stricter per device.
+  if (rateLimited(req.ip, 'join', 300, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
+  const joinDeviceId = clean(req.body && req.body.deviceId, 80) || null;
+  if (joinDeviceId && rateLimited(joinDeviceId, 'join-device', 20, 10*60e3))
+    return res.status(429).json({ error: 'تلاش بیش از حد از این دستگاه؛ کمی صبر کنید.' });
   const cls = getClass(req, res); if (!cls) return;
   if (cls.ended) return res.status(410).json({ error: 'این جلسه پایان یافته است.' });
   if (cls.entryLocked) return res.status(403).json({ error: 'ورود به کلاس توسط معلم قفل شده است.' });
   if (!cls.sessionActive || !cls.entryOpen) return res.status(403).json({ error: 'کلاس هنوز شروع نشده است؛ منتظر معلم باش و کمی بعد دوباره تلاش کن.' });
   if (cls.schedule && cls.schedule.endAt && now() > cls.schedule.endAt) return res.status(403).json({ error: 'زمان این کلاس تمام شده است.' });
-  const name = clean(req.body && req.body.name, 60);
-  if (!name) return res.status(400).json({ error: 'نام و نام خانوادگی را وارد کنید.' });
-  const active = [...cls.participants.values()].filter(p => !p.kicked).length;
-  if (active >= MAX_PARTICIPANTS) return res.status(403).json({ error: 'ظرفیت کلاس پر است.' });
-  const student = makeParticipant(name, 'student');
+  const name = clean(req.body && req.body.name, 60).replace(/\s+/g,' ');
+  if (name.split(' ').filter(w=>w.length>=2).length < 2)
+    return res.status(400).json({ error: 'لطفاً نام و نام خانوادگی کاملت را بنویس؛ مثلاً «سارا محمدی».' });
+  const deviceId = joinDeviceId;
+  if ((cls.bannedNames && cls.bannedNames.has(normalizeName(name))) ||
+      (deviceId && cls.bannedDevices && cls.bannedDevices.has(deviceId)))
+    return res.status(403).json({ error: 'ورود شما به این جلسه توسط معلم بسته شده است.' });
+  // Rejoin: same normalized name in same session reuses the record (attendance preserved).
+  let student = [...cls.participants.values()].find(p=>p.role==='student'&&!p.kicked&&normalizeName(p.name)===normalizeName(name));
+  // Same name already connected from a DIFFERENT device: refuse (likely a namesake/impostor).
+  if (student && student.connected && deviceId && student.deviceId && student.deviceId !== deviceId)
+    return res.status(409).json({ error: 'دانش‌آموزی با همین نام از دستگاه دیگری داخل کلاس است؛ اگر خودت هستی کمی صبر کن یا به معلم بگو.' });
+  if (!student) {
+    const active = [...cls.participants.values()].filter(p => !p.kicked && p.connected).length;
+    if (active >= MAX_PARTICIPANTS) return res.status(403).json({ error: 'ظرفیت کلاس پر است.' });
+    student = makeParticipant(name, 'student', deviceId);
+    cls.participants.set(student.id, student);
+  } else {
+    student.lastJoinAt = now(); if (deviceId) student.deviceId = deviceId;
+    if (student.ws) { try{student.ws.close(4002,'replaced');}catch(_){} student.ws=null; student.connected=false; }
+  }
+  touch(cls);
   const raw = issueToken(student);
-  cls.participants.set(student.id, student);
   broadcastPresence(cls);
   res.json({ code: cls.code, token: raw, participantId: student.id, role: 'student', title: cls.title, teacherName: cls.teacherName });
 });
 
 // Teacher entry: per-grade PIN or the master teacher password (either works for any grade).
+const pinFails = new Map(); // code|ip -> {n, until}
 app.post('/api/classes/:code/teacher-join', (req, res) => {
   if (rateLimited(req.ip, 'tjoin', 15, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
   const cls = getClass(req, res); if (!cls) return;
+  const lockKey = cls.code+'|'+req.ip, lock = pinFails.get(lockKey);
+  if (lock && lock.until > now()) return res.status(429).json({ error: 'رمز چند بار اشتباه وارد شد؛ ده دقیقه صبر کن و دوباره تلاش کن.' });
   const supplied = normalizeSecret((req.body && (req.body.password ?? req.body.pin)) || '').slice(0, 128);
   const pinOk = supplied && safeEq(cls.teacherPinHash, hash(supplied));
   const masterOk = supplied && secretEq(supplied, MASTER_PASSWORD);
-  if (!pinOk && !masterOk) return res.status(401).json({ error: 'رمز معلم درست نیست؛ کلاس را انتخاب کن و رمز را دوباره با دقت وارد کن.' });
+  if (!pinOk && !masterOk) {
+    const f = pinFails.get(lockKey) || {n:0,until:0}; f.n++;
+    if (f.n>=10) { f.until=now()+10*60e3; f.n=0; }
+    pinFails.set(lockKey,f);
+    return res.status(401).json({ error: 'رمز معلم درست نیست؛ کلاس را انتخاب کن و رمز را دوباره با دقت وارد کن.' });
+  }
+  pinFails.delete(lockKey);
   const name = clean(req.body && req.body.name, 60) || cls.teacherName;
   if (!cls.sessionActive) { // teacher opening the class starts a fresh session
+    if (cls.participants.size) cls.lastAttendanceCsv = attendanceCsv(cls); // archive before reset
     cls.sessionActive = true; cls.ended = false; cls.teacherAway = false;
+    cls.bannedNames = new Set(); cls.bannedDevices = new Set(); cls.boardPoints = 0;
     cls.participants = new Map(); cls.boardPages = [[]]; cls.currentPage = 0;
     cls.chat = []; cls.files = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null;
     cls.entryLocked = false; cls.chatLocked = false; cls.boardLocked = true;
     cls.entryOpen = !(cls.schedule && cls.schedule.startAt && cls.schedule.startAt > now());
     cls.createdAt = now();
   }
-  cls.teacherName = name;
-  const teacher = makeParticipant(name, 'teacher');
+  cls.teacherName = name; touch(cls);
+  // Single teacher record: rejoin reuses it (attendance preserved, no duplicate rows);
+  // any legacy extra teacher records are dropped, old token/socket invalidated.
+  let teacher = null;
+  for (const p of [...cls.participants.values()]) if (p.role==='teacher') {
+    if (!teacher) teacher = p; else cls.participants.delete(p.id);
+    p.tokenHash=null; p.connected=false;
+    if (p.ws) { try{p.ws.close(4002,'replaced');}catch(_){} p.ws=null; }
+  }
+  if (teacher) {
+    teacher.name = name; teacher.lastJoinAt = now(); teacher.kicked = false;
+    teacher.hand = false; teacher.micAllowed = true; teacher.micOn = false; teacher.camOn = false; teacher.avJoined = false;
+  } else {
+    teacher = makeParticipant(name, 'teacher');
+    cls.participants.set(teacher.id, teacher);
+  }
   const raw = issueToken(teacher);
-  cls.participants.set(teacher.id, teacher);
   broadcastPresence(cls);
   res.json({ code: cls.code, token: raw, participantId: teacher.id, role: 'teacher', title: cls.title });
 });
@@ -227,20 +323,44 @@ app.get('/api/classes/:code/state', (req, res) => {
   const cls = getClass(req, res); if (!cls) return;
   const me = auth(req, cls);
   if (!me || me.kicked) return res.status(401).json({ error: 'دسترسی ندارید.' });
-  res.json({ ...snapshot(cls), me: { id: me.id, role: me.role, name: me.name } });
+  res.json({ ...snapshot(cls, me), me: { id: me.id, role: me.role, name: me.name } });
 });
 
-app.post('/api/classes/:code/files', upload.single('file'), (req, res) => {
-  const cls = getClass(req, res); if (!cls) return;
-  const me = auth(req, cls);
-  if (!me || me.kicked) return res.status(401).json({ error: 'دسترسی ندارید.' });
-  if (me.role !== 'teacher') return res.status(403).json({ error: 'فقط معلم می‌تواند فایل بگذارد.' });
+const FILE_TYPES = { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg',
+  gif:'image/gif', webp:'image/webp', txt:'text/plain', doc:'application/msword',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt:'application/vnd.ms-powerpoint',
+  pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls:'application/vnd.ms-excel',
+  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  mp3:'audio/mpeg', mp4:'video/mp4' };
+function fileAuth(req,res,next){
+  const cls = getClass(req,res); if(!cls) return;
+  const me = auth(req,cls);
+  if (!me || me.kicked) return res.status(401).json({ error:'دسترسی ندارید.' });
+  if (me.role !== 'teacher') return res.status(403).json({ error:'فقط معلم می‌تواند فایل بگذارد.' });
+  if (rateLimited(req.ip,'upload',20,10*60e3)) return res.status(429).json({ error:'بارگذاری بیش از حد؛ کمی صبر کنید.' });
+  req.cls=cls; req.me=me; next();
+}
+app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
+  upload.single('file')(req,res,err=>{
+    if (err) return res.status(400).json({ error: err.code==='LIMIT_FILE_SIZE'
+      ? 'حجم فایل بیشتر از ۱۰ مگابایت است.' : 'بارگذاری فایل ناموفق بود.' });
+    next();
+  });
+}, (req, res) => {
+  const cls = req.cls, me = req.me;
   if (!req.file) return res.status(400).json({ error: 'فایلی انتخاب نشده است.' });
+  const ext = (req.file.originalname.split('.').pop()||'').toLowerCase();
+  if (!FILE_TYPES[ext]) return res.status(400).json({ error:'این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.' });
+  const total = cls.files.reduce((a,f)=>a+f.size,0);
+  if (total + req.file.size > 30*1024*1024) return res.status(400).json({ error:'مجموع فایل‌های کلاس به سقف ۳۰ مگابایت رسیده است.' });
   const file = {
     id: uid(), name: clean(req.file.originalname, 120) || 'file',
-    size: req.file.size, mime: req.file.mimetype || 'application/octet-stream',
+    size: req.file.size, mime: FILE_TYPES[ext],
     by: me.name, at: now(), buffer: req.file.buffer,
   };
+  touch(cls);
   cls.files.push(file);
   if (cls.files.length > 50) cls.files.splice(0, cls.files.length - 50);
   broadcast(cls, { type: 'files', files: snapshot(cls).files });
@@ -254,24 +374,23 @@ app.get('/api/classes/:code/files/:id', (req, res) => {
   const f = cls.files.find(x => x.id === req.params.id);
   if (!f) return res.status(404).json({ error: 'فایل پیدا نشد.' });
   res.setHeader('Content-Type', f.mime);
-  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`);
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const inlineOk = req.query.inline === '1' && (f.mime.startsWith('image/') || f.mime === 'application/pdf');
+  res.setHeader('Content-Disposition', `${inlineOk ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`);
   res.send(f.buffer);
 });
 
-const csvCell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
 app.get('/api/classes/:code/attendance.csv', (req, res) => {
   const cls = getClass(req, res); if (!cls) return;
   const me = auth(req, cls);
-  if (!me || me.role !== 'teacher') return res.status(401).json({ error: 'فقط معلم می‌تواند گزارش بگیرد.' });
-  const fmt = ts => ts ? new Date(ts).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' }) : '';
-  const rows = [['نام', 'نقش', 'ساعت ورود', 'آخرین خروج', 'مدت حضور (دقیقه)', 'وضعیت']];
-  for (const p of cls.participants.values()) {
-    const dur = Math.round((p.totalMs + (p.sessionStart ? now() - p.sessionStart : 0)) / 60000);
-    rows.push([p.name, p.role === 'teacher' ? 'معلم' : 'دانش‌آموز', fmt(p.joinedAt), fmt(p.leftAt), dur,
-      p.kicked ? 'اخراج‌شده' : p.connected ? 'حاضر' : 'خارج‌شده']);
-  }
-  const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const t = req.headers['x-token'] || req.query.token || '';
+  const archivedOk = cls.archivedTeacherHash && t && safeEq(cls.archivedTeacherHash, hash(t));
+  if ((!me || me.role !== 'teacher') && !archivedOk)
+    return res.status(401).json({ error: 'فقط معلم می‌تواند گزارش بگیرد.' });
+  const csv = (me && me.role==='teacher' && cls.participants.size) ? attendanceCsv(cls)
+    : (cls.lastAttendanceCsv || attendanceCsv(cls));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent('حضور و غیاب ' + cls.title + '.csv')}`);
   res.send(csv);
 });
@@ -281,6 +400,9 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 512 * 1024 });
 
 wss.on('connection', (ws, req) => {
+  const origin = req.headers.origin;
+  if (origin) { try { if (new URL(origin).host !== req.headers.host) { ws.close(4005,'bad origin'); return; } }
+    catch(_){ ws.close(4005,'bad origin'); return; } }
   const url = new URL(req.url, 'http://x');
   const cls = classes.get(url.searchParams.get('code') || '');
   const t = url.searchParams.get('token') || '';
@@ -289,21 +411,29 @@ wss.on('connection', (ws, req) => {
   if (!cls || !me || me.kicked) { try { ws.close(4001, 'unauthorized'); } catch (_) {} return; }
 
   if (me.ws && me.ws !== ws) { try { me.ws.close(4002, 'replaced'); } catch (_) {} }
-  me.ws = ws; me.connected = true; me.lastJoinAt = now();
+  me.ws = ws; me.connected = true; me.lastJoinAt = now(); touch(cls);
   if (!me.sessionStart) me.sessionStart = now();
   if (me.role === 'teacher') cls.teacherAway = false;
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
 
-  ws.send(JSON.stringify({ type: 'snapshot', state: snapshot(cls), me: { id: me.id, role: me.role, name: me.name } }));
+  ws.send(JSON.stringify({ type: 'snapshot', state: snapshot(cls, me), me: { id: me.id, role: me.role, name: me.name } }));
   broadcastPresence(cls);
 
   const isTeacher = () => me.role === 'teacher';
 
+  const buckets = new Map();
+  const wsRate = (key,max) => { const t=now(); const arr=(buckets.get(key)||[]).filter(x=>t-x<10000);
+    arr.push(t); buckets.set(key,arr); return arr.length>max; };
   ws.on('message', raw => {
+    if (raw.length > 512*1024) return;
     let m; try { m = JSON.parse(raw.toString()); } catch (_) { return; }
     if (!m || typeof m.type !== 'string') return;
-    if (cls.ended && !['signal'].includes(m.type)) return;
+    touch(cls);
+    if (cls.ended) return; // no signaling or anything after end
+    if (wsRate('all',1500)) return;
+    const limits = { chat:20, 'board-op':700, signal:300, hand:30, 'poll-vote':30 };
+    if (limits[m.type] && wsRate(m.type, limits[m.type])) return;
 
     switch (m.type) {
       case 'chat': {
@@ -320,6 +450,9 @@ wss.on('connection', (ws, req) => {
         const page = Math.min(Math.max(0, m.page | 0), cls.boardPages.length - 1);
         if (cls.boardPages[page].length >= MAX_BOARD_OPS_PER_PAGE) return;
         const safe = sanitizeOp(op, me.id); if (!safe) return;
+        const pts = safe.kind==='stroke' ? safe.points.length : 1;
+        if ((cls.boardPoints||0) + pts > 200000) return;
+        cls.boardPoints = (cls.boardPoints||0) + pts;
         cls.boardPages[page].push(safe);
         broadcast(cls, { type: 'board-op', page, op: safe }, me.id);
         break;
@@ -327,11 +460,22 @@ wss.on('connection', (ws, req) => {
       case 'board-undo': {
         if (cls.boardLocked && !isTeacher() && cls.presenterId !== me.id) return;
         const page = Math.min(Math.max(0, m.page | 0), cls.boardPages.length - 1);
-        const arr = cls.boardPages[page];
+        let arr = cls.boardPages[page];
         for (let i = arr.length - 1; i >= 0; i--) {
-          if (arr[i].by === me.id || isTeacher()) { arr.splice(i, 1); break; }
+          if (arr[i].by === me.id || isTeacher()) {
+            const sid = arr[i].strokeId;
+            if (sid) cls.boardPages[page] = arr.filter(o => o.strokeId !== sid);
+            else arr.splice(i, 1);
+            recountBoardPoints(cls); // undo frees points across all pages correctly
+            break;
+          }
         }
         broadcast(cls, { type: 'board-sync', board: { pages: cls.boardPages, currentPage: cls.currentPage } });
+        break;
+      }
+      case 'board-request': {
+        const page = Math.min(Math.max(0, m.page | 0), cls.boardPages.length - 1);
+        ws.send(JSON.stringify({ type: 'board-page-data', page, ops: cls.boardPages[page] }));
         break;
       }
       case 'board-page': {
@@ -345,7 +489,7 @@ wss.on('connection', (ws, req) => {
       case 'board-clear': {
         if (!isTeacher()) return;
         const page = Math.min(Math.max(0, m.page | 0), cls.boardPages.length - 1);
-        cls.boardPages[page] = [];
+        cls.boardPages[page] = []; recountBoardPoints(cls); // other pages keep their points
         broadcast(cls, { type: 'board-sync', board: { pages: cls.boardPages, currentPage: cls.currentPage } });
         break;
       }
@@ -376,6 +520,11 @@ wss.on('connection', (ws, req) => {
         if (!isTeacher()) return;
         const target = cls.participants.get(m.id); if (!target || target.role === 'teacher') return;
         target.kicked = true; target.connected = false;
+        if (!cls.bannedNames) cls.bannedNames = new Set();
+        if (!cls.bannedDevices) cls.bannedDevices = new Set();
+        cls.bannedNames.add(normalizeName(target.name));
+        if (target.deviceId) cls.bannedDevices.add(target.deviceId);
+        target.tokenHash = null;
         if (target.sessionStart) { target.totalMs += now() - target.sessionStart; target.sessionStart = null; }
         target.leftAt = now();
         if (target.ws) { try { target.ws.send(JSON.stringify({ type: 'kicked' })); target.ws.close(4003, 'kicked'); } catch (_) {} }
@@ -384,7 +533,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'media-state': {
         me.micOn = !!m.micOn && (me.micAllowed || isTeacher());
-        me.camOn = !!m.camOn;
+        me.camOn = !!m.camOn && (isTeacher() || cls.presenterId === me.id);
         me.avJoined = !!m.avJoined;
         broadcastPresence(cls);
         break;
@@ -402,6 +551,10 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'signal': {
+        if (!m.data || typeof m.data!=='object') return;
+        if (JSON.stringify(m.data).length > 20000) return;
+        if (m.data.sdp && !['offer','answer'].includes(m.data.sdp.type)) return;
+        if (!m.data.sdp && !m.data.candidate && !m.data.restart) return;
         const target = cls.participants.get(m.to);
         if (target && target.ws && target.ws.readyState === 1) {
           try { target.ws.send(JSON.stringify({ type: 'signal', from: me.id, data: m.data })); } catch (_) {}
@@ -414,21 +567,22 @@ wss.on('connection', (ws, req) => {
         const options = (Array.isArray(m.options) ? m.options : []).map(o => clean(o, 80)).filter(Boolean).slice(0, 6);
         if (!question || options.length < 2) return;
         cls.poll = { id: uid(), question, options, open: true, votes: {} };
-        broadcast(cls, { type: 'poll', poll: snapshot(cls).poll });
+        broadcastPoll(cls);
         break;
       }
       case 'poll-vote': {
         if (!cls.poll || !cls.poll.open) return;
+        if (m.pollId && m.pollId !== cls.poll.id) return;
         const idx = m.index | 0;
         if (idx < 0 || idx >= cls.poll.options.length) return;
         cls.poll.votes[me.id] = idx;
-        broadcast(cls, { type: 'poll', poll: snapshot(cls).poll });
+        broadcastPoll(cls);
         break;
       }
       case 'poll-close': {
         if (!isTeacher() || !cls.poll) return;
         cls.poll.open = false;
-        broadcast(cls, { type: 'poll', poll: snapshot(cls).poll });
+        broadcastPoll(cls);
         break;
       }
       case 'settings': { // teacher-only locks
@@ -451,12 +605,15 @@ wss.on('connection', (ws, req) => {
         if (!isTeacher()) return;
         const f = m.fileId ? cls.files.find(x => x.id === m.fileId) : null;
         cls.presentedFileId = f ? f.id : null;
-        broadcast(cls, { type: 'present-file', fileId: cls.presentedFileId });
+        broadcast(cls, { type: 'present-file', fileId: cls.presentedFileId,
+          file: f ? { id: f.id, name: f.name, size: f.size, mime: f.mime, by: f.by, at: f.at } : null });
         break;
       }
       case 'set-schedule': {
         if (!isTeacher()) return;
         const startAt = Number(m.startAt) || null, endAt = Number(m.endAt) || null;
+        if (startAt && endAt && endAt <= startAt) {
+          ws.send(JSON.stringify({type:'notice',text:'ساعت پایان باید بعد از ساعت شروع باشد.'})); return; }
         cls.schedule = { startAt, endAt };
         if (startAt && startAt > now()) cls.entryOpen = false;
         if (startAt && startAt <= now()) cls.entryOpen = true;
@@ -465,8 +622,9 @@ wss.on('connection', (ws, req) => {
       }
       case 'start-now': { // teacher opens entry early / immediately
         if (!isTeacher()) return;
-        cls.entryOpen = true; cls.sessionActive = true; cls.ended = false;
+        cls.entryOpen = true; cls.sessionActive = true; cls.ended = false; cls.entryLocked = false;
         if (!cls.schedule.startAt || cls.schedule.startAt > now()) cls.schedule.startAt = now();
+        if (cls.schedule.endAt && cls.schedule.endAt <= now()) cls.schedule.endAt = null;
         broadcast(cls, { type: 'schedule', schedule: cls.schedule, entryOpen: true, serverNow: now() });
         broadcast(cls, { type: 'notice', text: 'کلاس شروع شد؛ دانش‌آموزها می‌توانند وارد شوند.' });
         break;
@@ -480,14 +638,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'end-session': {
         if (!isTeacher()) return;
-        cls.ended = true; cls.sessionActive = false; cls.entryOpen = false;
-        if (cls.poll) cls.poll.open = false;
-        for (const p of cls.participants.values()) {
-          if (p.sessionStart) { p.totalMs += now() - p.sessionStart; p.sessionStart = null; }
-          if (!p.leftAt) p.leftAt = now();
-        }
-        broadcast(cls, { type: 'ended' });
-        broadcastPresence(cls);
+        endSession(cls);
         break;
       }
       case 'ping': ws.send(JSON.stringify({ type: 'pong' })); break;
@@ -512,7 +663,8 @@ function sanitizeOp(op, by) {
   if (op.kind === 'stroke' && Array.isArray(op.points)) {
     const points = op.points.slice(0, 2000).map(p => [num(p[0]), num(p[1])]).filter(p => p[0] !== null && p[1] !== null);
     if (points.length < 1) return null;
-    return { id: uid(), kind: 'stroke', tool: op.tool === 'eraser' ? 'eraser' : 'pen', points, color, size, by };
+    const strokeId = /^[A-Za-z0-9_-]{1,48}$/.test(op.strokeId || '') ? op.strokeId : null;
+    return { id: uid(), kind: 'stroke', tool: op.tool === 'eraser' ? 'eraser' : 'pen', points, color, size, by, strokeId };
   }
   if (op.kind === 'shape' && ['line', 'rect', 'circle'].includes(op.shape)) {
     const x1 = num(op.x1), y1 = num(op.y1), x2 = num(op.x2), y2 = num(op.y2);
@@ -532,12 +684,12 @@ function seedGradeClasses(){
     if (classes.has(slug)) continue;
     classes.set(slug, {
       code: slug, title: label + ' — نیایش دو', teacherName: 'معلم ' + label,
-      createdAt: now(), ended: false, teacherAway: false, sessionActive: false,
+      createdAt: now(), lastActivityAt: now(), ended: false, teacherAway: false, sessionActive: false,
       teacherPinHash: hash(derivePin(slug)),
       entryLocked: false, chatLocked: false, boardLocked: true,
       schedule: { startAt: null, endAt: null }, entryOpen: false,
       presenterId: null, presentedFileId: null,
-      participants: new Map(), boardPages: [[]], currentPage: 0, chat: [], files: [], poll: null,
+      participants: new Map(), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null, boardPages: [[]], currentPage: 0, chat: [], files: [], poll: null,
     });
   }
 }
@@ -555,13 +707,19 @@ setInterval(() => {
       broadcast(cls, { type: 'schedule', schedule: cls.schedule, entryOpen: true, serverNow: now() });
     }
     if (cls.sessionActive && cls.schedule && cls.schedule.endAt && now() > cls.schedule.endAt){
-      cls.ended = true; cls.sessionActive = false; cls.entryOpen = false;
-      if (cls.poll) cls.poll.open = false;
-      broadcast(cls, { type: 'ended' }); broadcastPresence(cls);
+      endSession(cls);
     }
   }
+  for (const [k,arr] of rl) { const fresh=arr.filter(x=>now()-x<3600e3);
+    if (fresh.length) rl.set(k,fresh); else rl.delete(k); }
+  for (const [k,v] of pinFails) if (v.until && v.until<now()) pinFails.delete(k);
   const cutoff = now() - 24 * 3600 * 1000;
-  for (const [code, cls] of classes) if (!GRADES.some(g=>g[0]===code) && cls.createdAt < cutoff) classes.delete(code);
+  for (const [code, cls] of classes) {
+    if (GRADES.some(g=>g[0]===code)) continue; // fixed grade classes are permanent
+    if (cls.sessionActive) continue; // never delete mid-session
+    if ([...cls.participants.values()].some(p=>p.connected)) continue;
+    if ((cls.lastActivityAt || cls.createdAt) < cutoff) classes.delete(code);
+  }
 }, 5000).unref();
 
 server.listen(PORT, () => console.log(`Niayesh2 classroom listening on :${PORT}`));
