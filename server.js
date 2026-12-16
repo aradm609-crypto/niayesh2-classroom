@@ -26,6 +26,8 @@ app.use((_req,res,next)=>{ res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
   res.setHeader('Referrer-Policy','same-origin'); next(); });
 app.use(express.json({ limit: '256kb' }));
+app.use((err,_req,res,next)=>{ if(err && (err.type==='entity.parse.failed'||err.type==='entity.too.large'))
+  return res.status(400).json({ error:'درخواست درست فرستاده نشد؛ دوباره تلاش کن.' }); next(err); });
 app.use(express.static(path.join(__dirname, 'public')));
 // Shareable student join link: /class/123456 (contains ONLY the class code, never teacher token/PIN)
 app.get('/class/:code', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
@@ -111,7 +113,8 @@ function snapshot(cls, viewer) {
     schedule: cls.schedule, entryOpen: !!cls.entryOpen, serverNow: now(),
     participants: [...cls.participants.values()].map(publicParticipant),
     board: { pages: cls.boardPages.map((pg,i)=> i===cls.currentPage ? pg : null), currentPage: cls.currentPage },
-    chat: cls.chat.slice(-50),
+    chat: cls.chat.filter(m=>!m.private || (viewer&&viewer.role==='teacher') || (viewer&&m.from===viewer.id)).slice(-50),
+    pinnedChat: cls.pinnedChat || null,
     files: cls.files.map(f => ({ id: f.id, name: f.name, size: f.size, mime: f.mime, by: f.by, at: f.at })),
     poll: cls.poll ? {
       id: cls.poll.id, question: cls.poll.question, options: cls.poll.options,
@@ -225,7 +228,7 @@ app.post('/api/classes', (req, res) => {
     schedule: { startAt: null, endAt: null }, entryOpen: true,
     presenterId: null, presentedFileId: null,
     participants: new Map([[teacher.id, teacher]]), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null,
-    boardPages: [[]], currentPage: 0, chat: [], files: [], poll: null,
+    boardPages: [[]], currentPage: 0, chat: [], pinnedChat: null, files: [], poll: null,
   };
   classes.set(code, cls);
   // teacherPin is shown ONCE to the creator; only its hash is stored.
@@ -258,10 +261,11 @@ app.post('/api/classes/:code/join', (req, res) => {
   if (!student) {
     const active = [...cls.participants.values()].filter(p => !p.kicked && p.connected).length;
     if (active >= MAX_PARTICIPANTS) return res.status(403).json({ error: 'ظرفیت کلاس پر است.' });
+    if (cls.participants.size >= 300) return res.status(403).json({ error: 'ظرفیت فهرست کلاس پر است؛ به معلم بگو جلسه را تازه شروع کند.' });
     student = makeParticipant(name, 'student', deviceId);
     cls.participants.set(student.id, student);
   } else {
-    student.lastJoinAt = now(); if (deviceId) student.deviceId = deviceId;
+    student.lastJoinAt = now(); student.leftAt = null; if (deviceId) student.deviceId = deviceId;
     if (student.ws) { try{student.ws.close(4002,'replaced');}catch(_){} student.ws=null; student.connected=false; }
   }
   touch(cls);
@@ -273,7 +277,7 @@ app.post('/api/classes/:code/join', (req, res) => {
 // Teacher entry: per-grade PIN or the master teacher password (either works for any grade).
 const pinFails = new Map(); // code|ip -> {n, until}
 app.post('/api/classes/:code/teacher-join', (req, res) => {
-  if (rateLimited(req.ip, 'tjoin', 15, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
+  if (rateLimited(req.ip, 'tjoin', 60, 10*60e3)) return res.status(429).json({ error: 'تلاش بیش از حد؛ کمی صبر کنید.' });
   const cls = getClass(req, res); if (!cls) return;
   const lockKey = cls.code+'|'+req.ip, lock = pinFails.get(lockKey);
   if (lock && lock.until > now()) return res.status(429).json({ error: 'رمز چند بار اشتباه وارد شد؛ ده دقیقه صبر کن و دوباره تلاش کن.' });
@@ -293,8 +297,14 @@ app.post('/api/classes/:code/teacher-join', (req, res) => {
     cls.sessionActive = true; cls.ended = false; cls.teacherAway = false;
     cls.bannedNames = new Set(); cls.bannedDevices = new Set(); cls.boardPoints = 0;
     cls.participants = new Map(); cls.boardPages = [[]]; cls.currentPage = 0;
-    cls.chat = []; cls.files = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null;
+    cls.chat = []; cls.pinnedChat = null; cls.files = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null;
     cls.entryLocked = false; cls.chatLocked = false; cls.boardLocked = true;
+    // A schedule left over from a previous day must not auto-end the fresh session:
+    // drop a past end time (and a wholly past window); keep a future start time.
+    if (cls.schedule && cls.schedule.endAt && cls.schedule.endAt <= now()) {
+      cls.schedule = (cls.schedule.startAt && cls.schedule.startAt > now())
+        ? { startAt: cls.schedule.startAt, endAt: null } : { startAt: null, endAt: null };
+    }
     cls.entryOpen = !(cls.schedule && cls.schedule.startAt && cls.schedule.startAt > now());
     cls.createdAt = now();
   }
@@ -308,7 +318,7 @@ app.post('/api/classes/:code/teacher-join', (req, res) => {
     if (p.ws) { try{p.ws.close(4002,'replaced');}catch(_){} p.ws=null; }
   }
   if (teacher) {
-    teacher.name = name; teacher.lastJoinAt = now(); teacher.kicked = false;
+    teacher.name = name; teacher.lastJoinAt = now(); teacher.leftAt = null; teacher.kicked = false;
     teacher.hand = false; teacher.micAllowed = true; teacher.micOn = false; teacher.camOn = false; teacher.avJoined = false;
   } else {
     teacher = makeParticipant(name, 'teacher');
@@ -351,7 +361,7 @@ app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
 }, (req, res) => {
   const cls = req.cls, me = req.me;
   if (!req.file) return res.status(400).json({ error: 'فایلی انتخاب نشده است.' });
-  const ext = (req.file.originalname.split('.').pop()||'').toLowerCase();
+  const ext = (req.file.originalname.trim().split('.').pop()||'').toLowerCase().trim();
   if (!FILE_TYPES[ext]) return res.status(400).json({ error:'این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.' });
   const total = cls.files.reduce((a,f)=>a+f.size,0);
   if (total + req.file.size > 30*1024*1024) return res.status(400).json({ error:'مجموع فایل‌های کلاس به سقف ۳۰ مگابایت رسیده است.' });
@@ -362,7 +372,13 @@ app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
   };
   touch(cls);
   cls.files.push(file);
-  if (cls.files.length > 50) cls.files.splice(0, cls.files.length - 50);
+  if (cls.files.length > 50) {
+    const removed = cls.files.splice(0, cls.files.length - 50);
+    if (cls.presentedFileId && removed.some(f => f.id === cls.presentedFileId)) {
+      cls.presentedFileId = null;
+      broadcast(cls, { type: 'present-file', fileId: null, file: null });
+    }
+  }
   broadcast(cls, { type: 'files', files: snapshot(cls).files });
   res.json({ ok: true, file: { id: file.id, name: file.name, size: file.size } });
 });
@@ -395,6 +411,8 @@ app.get('/api/classes/:code/attendance.csv', (req, res) => {
   res.send(csv);
 });
 
+app.use('/api', (_req, res) => res.status(404).json({ error: 'این نشانی پیدا نشد.' }));
+
 // ---------- WebSocket ----------
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 512 * 1024 });
@@ -411,7 +429,7 @@ wss.on('connection', (ws, req) => {
   if (!cls || !me || me.kicked) { try { ws.close(4001, 'unauthorized'); } catch (_) {} return; }
 
   if (me.ws && me.ws !== ws) { try { me.ws.close(4002, 'replaced'); } catch (_) {} }
-  me.ws = ws; me.connected = true; me.lastJoinAt = now(); touch(cls);
+  me.ws = ws; me.connected = true; me.lastJoinAt = now(); me.leftAt = null; touch(cls);
   if (!me.sessionStart) me.sessionStart = now();
   if (me.role === 'teacher') cls.teacherAway = false;
   ws.isAlive = true;
@@ -430,18 +448,51 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw.toString()); } catch (_) { return; }
     if (!m || typeof m.type !== 'string') return;
     touch(cls);
-    if (cls.ended) return; // no signaling or anything after end
+    if (cls.ended || me.kicked) return; // no signaling or anything after end/kick
     if (wsRate('all',1500)) return;
     const limits = { chat:20, 'board-op':700, signal:300, hand:30, 'poll-vote':30 };
     if (limits[m.type] && wsRate(m.type, limits[m.type])) return;
 
     switch (m.type) {
       case 'chat': {
-        if (cls.chatLocked && !isTeacher()) { ws.send(JSON.stringify({type:'notice',text:'گفتگو توسط معلم بسته شده است.'})); return; }
+        // Private message: student -> teacher only (Skyroom-style); allowed even if public chat is locked.
+        const priv = !!m.private && !isTeacher();
+        if (cls.chatLocked && !isTeacher() && !priv) { ws.send(JSON.stringify({type:'notice',text:'گفتگو توسط معلم بسته شده است.'})); return; }
         const text = clean(m.text, 1000); if (!text) return;
-        const msg = { id: uid(), from: me.id, name: me.name, role: me.role, text, at: now() };
+        const msg = { id: uid(), from: me.id, name: me.name, role: me.role, text, at: now(), private: priv };
         cls.chat.push(msg); if (cls.chat.length > MAX_CHAT) cls.chat.splice(0, cls.chat.length - MAX_CHAT);
-        broadcast(cls, { type: 'chat', msg });
+        if (priv) {
+          for (const p of cls.participants.values())
+            if ((p.id===me.id || p.role==='teacher') && p.ws && p.ws.readyState===1)
+              try { p.ws.send(JSON.stringify({ type:'chat', msg })); } catch(_){}
+        } else broadcast(cls, { type: 'chat', msg });
+        break;
+      }
+      case 'chat-pin': { // teacher pins/unpins a message (Skyroom/Fanotech)
+        if (!isTeacher()) return;
+        cls.pinnedChat = m.id ? (cls.chat.find(x=>x.id===m.id && !x.private) || null) : null;
+        broadcast(cls, { type:'chat-pin', pinnedChat: cls.pinnedChat });
+        break;
+      }
+      case 'chat-clear': { // teacher clears chat history for everyone
+        if (!isTeacher()) return;
+        cls.chat = []; cls.pinnedChat = null;
+        broadcast(cls, { type:'chat-clear' });
+        broadcast(cls, { type:'notice', text:'گفتگو توسط معلم پاک شد.' });
+        break;
+      }
+      case 'lower-hands': { // teacher lowers all raised hands
+        if (!isTeacher()) return;
+        for (const p of cls.participants.values()) p.hand = false;
+        broadcastPresence(cls);
+        break;
+      }
+      case 'random-pick': { // Fanotech-style random student picker (teacher only)
+        if (!isTeacher()) return;
+        const pool = [...cls.participants.values()].filter(p=>p.role==='student' && p.connected && !p.kicked);
+        if (!pool.length) { ws.send(JSON.stringify({type:'notice',text:'دانش‌آموز حاضری برای انتخاب تصادفی نیست.'})); return; }
+        const picked = pool[crypto.randomInt(pool.length)];
+        broadcast(cls, { type:'random-pick', id: picked.id, name: picked.name });
         break;
       }
       case 'board-op': {
@@ -501,7 +552,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'allow-mic': {
         if (!isTeacher()) return;
-        const target = cls.participants.get(m.id); if (!target) return;
+        const target = cls.participants.get(m.id); if (!target || target.kicked || target.role !== 'student') return;
         target.micAllowed = !!m.allow;
         if (!m.allow) target.micOn = false;
         if (m.allow) target.hand = false;
@@ -555,6 +606,7 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'signal': {
+        if (!me.avJoined) return;
         if (!m.data || typeof m.data!=='object') return;
         if (JSON.stringify(m.data).length > 20000) return;
         if (m.data.sdp && !['offer','answer'].includes(m.data.sdp.type)) return;
@@ -600,7 +652,7 @@ wss.on('connection', (ws, req) => {
       case 'make-presenter': {
         if (!isTeacher()) return;
         const target = m.id ? cls.participants.get(m.id) : null;
-        cls.presenterId = (target && !target.kicked) ? target.id : null;
+        cls.presenterId = (target && !target.kicked && target.role === 'student') ? target.id : null;
         broadcast(cls, { type: 'presenter', presenterId: cls.presenterId });
         broadcastPresence(cls);
         break;
@@ -700,7 +752,7 @@ function seedGradeClasses(){
       entryLocked: false, chatLocked: false, boardLocked: true,
       schedule: { startAt: null, endAt: null }, entryOpen: false,
       presenterId: null, presentedFileId: null,
-      participants: new Map(), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null, boardPages: [[]], currentPage: 0, chat: [], files: [], poll: null,
+      participants: new Map(), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, archivedTeacherHash:null, boardPages: [[]], currentPage: 0, chat: [], pinnedChat: null, files: [], poll: null,
     });
   }
 }
