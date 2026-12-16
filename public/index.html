@@ -564,6 +564,13 @@ main.stage,section.board-wrap,aside.panel{min-height:0}
   .panel-body{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){html,.panel-body,.board-tool-row{scroll-behavior:auto}}
+/* phase1: keyboard-safe mobile shell + panel sheet never taller than visible area */
+@media (max-width:860px){
+  body.in-room #room{height:var(--vvh,100svh)}
+  aside.panel{height:min(74dvh,var(--vvh,74dvh));max-height:min(74dvh,var(--vvh,74dvh))}
+  body.board-hidden.sheet-open aside.panel{height:min(88dvh,var(--vvh,88dvh));max-height:min(88dvh,var(--vvh,88dvh))}
+  .chat-send{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -902,7 +909,7 @@ function deviceId(){ let d=localStorage.getItem('niayesh2-device');
 function navBackAction(s){
   if(s.endedModal) return 'retry-entry';
   if(s.guide||s.filePreview||s.createdModal) return 'close-modal';
-  if(s.teacherSheet||s.boardMore) return 'close-sheet';
+  if(s.teacherSheet||s.boardMore||s.scheduleTools||s.textRow) return 'close-sheet';
   if(s.sheetOpen) return 'close-panel';
   if(s.inRoom&&s.boardHidden) return 'show-board';
   if(s.inRoom&&s.desktopTab&&s.desktopTab!=='people') return 'classroom-tab';
@@ -919,6 +926,7 @@ function navState(){
   const vis=id=>{ const e=$(id); return !!e&&!e.classList.contains('hidden'); };
   return { endedModal:vis('endedModal'), guide:vis('guideModal'), filePreview:vis('filePreview'),
     createdModal:vis('createdModal'), teacherSheet:vis('teacherSheet'), boardMore:vis('boardMore'),
+    scheduleTools:vis('scheduleTools'), textRow:vis('textRow'),
     sheetOpen:document.body.classList.contains('sheet-open'), inRoom:vis('room'),
     boardHidden:boardHidden, desktopTab:window.innerWidth>860?activeTab:null,
     homeForm:vis('formJoin')||vis('formTeacher')||vis('adminBox') };
@@ -934,6 +942,8 @@ window.addEventListener('popstate',e=>{
   }else if(action==='close-sheet'){
     const sh=$('teacherSheet'); if(sh) sh.classList.add('hidden');
     const bm=$('boardMore'); if(bm) bm.classList.add('hidden');
+    const st2=$('scheduleTools'); if(st2) st2.classList.add('hidden');
+    const tr2=$('textRow'); if(tr2) tr2.classList.add('hidden');
     const mb=$('moreBtn'); if(mb) mb.setAttribute('aria-expanded','false');
     ensureNavGuard();
   }else if(action==='close-panel'){
@@ -1151,12 +1161,31 @@ function startClock(){ clearInterval(clockInt); clockInt=setInterval(()=>{ const
 function banner(t){ const b=$('banner'); b.title=t||''; if(t){b.textContent=t;b.classList.remove('hidden');}else{b.textContent='';b.classList.add('hidden');} }
 
 // ===== websocket =====
-let reconnectTimer=null;
-function connectWS(){
-  if(S.ws && (S.ws.readyState===0||S.ws.readyState===1)) return;
+let reconnectTimer=null, wsConnecting=false;
+async function connectWS(){
+  if(wsConnecting || (S.ws && (S.ws.readyState===0||S.ws.readyState===1))) return;
   clearTimeout(reconnectTimer);
+  wsConnecting=true;
+  let ticket='';
+  try{
+    const r=await fetch('/api/classes/'+encodeURIComponent(S.code)+'/ws-ticket',
+      {method:'POST',headers:{'x-token':S.token}});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ticket) throw new Error('ticket');
+    ticket=d.ticket;
+  }catch(_){
+    wsConnecting=false;
+    if(!S.intentionalClose&&!S.ended){
+      banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...');
+      clearTimeout(reconnectTimer);
+      reconnectTimer=setTimeout(connectWS,S.reconnectMs); S.reconnectMs=Math.min(15000,S.reconnectMs*2);
+    }
+    return;
+  }
+  wsConnecting=false;
+  if(S.intentionalClose) return;
   const proto = location.protocol==='https:'?'wss:':'ws:';
-  const ws = new WebSocket(proto+'//'+location.host+'/ws?code='+encodeURIComponent(S.code)+'&token='+encodeURIComponent(S.token));
+  const ws = new WebSocket(proto+'//'+location.host+'/ws?code='+encodeURIComponent(S.code)+'&ticket='+encodeURIComponent(ticket));
   S.ws=ws;
   ws.onopen=()=>{ S.reconnectMs=1000; updateBanner(); flushSendQueue();
     if(pendingChat){
@@ -1197,7 +1226,7 @@ function onMsg(m){
   switch(m.type){
     case 'snapshot': applyState(m.state); break;
     case 'presence': S.participants=m.participants; S.teacherAway=m.teacherAway; S.ended=m.ended;
-      renderPeople(); updateBanner(); syncTiles(); syncHandBtn(); connectAvPeers(); break;
+      prunePeers(); renderPeople(); updateBanner(); syncTiles(); syncHandBtn(); connectAvPeers(); break;
     case 'chat': S.chat.push(m.msg); if(activeTab!=='chat' && m.msg.from!==S.meId){ unreadChat++; renderChatBadge(); } appendChatMsg(m.msg); break;
     case 'board-op': if(Array.isArray(S.board.pages[m.page])){ S.board.pages[m.page].push(m.op); if(m.page===S.board.currentPage) drawOp(m.op); }
       else if(m.page===S.board.currentPage) send({type:'board-request',page:m.page}); break;
@@ -1230,7 +1259,7 @@ function onMsg(m){
     case 'chat-clear': S.chat=[]; S.pinnedChat=null; renderChat(); break;
     case 'random-pick': toast('🎲 انتخاب تصادفی: '+m.name); if(m.id===S.meId) starBurst(); break;
     case 'notice': toast(m.text); break;
-    case 'av-join': onPeerAvJoin(m.id); break;
+    case 'av-join': onPeerAvJoin(m.id,m.epoch); break;
     case 'av-leave': closePeer(m.id); break;
     case 'signal': onSignal(m.from,m.data); break;
     case 'kicked': S.intentionalClose=true; stopAV();
@@ -1372,6 +1401,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.action==='dl-attendance') downloadAttendance();
   else if(b.dataset.action==='present-file') send({type:'present-file',fileId:S.presentedFileId===id?null:id});
   else if(b.dataset.action==='preview-file') showFilePreview(S.files.find(f=>f.id===id));
+  else if(b.dataset.action==='download-file'){ e.preventDefault(); const f=S.files.find(x=>x.id===id); if(f) downloadFile(f); }
   else if(b.dataset.action==='poll-vote') send({type:'poll-vote',pollId:S.poll?S.poll.id:null,index:Number(b.dataset.index)});
 });
 function scrollChatBottom(force){
@@ -1449,7 +1479,7 @@ function renderFiles(){
     </div>` : '';
   $('panelFiles').innerHTML = up + (S.files.map(f=>`
     <div class="file-row">
-      <a href="/api/classes/${S.code}/files/${f.id}?token=${encodeURIComponent(S.token)}" download>${esc(f.name)}</a>
+      <a href="#" data-action="download-file" data-id="${f.id}">${esc(f.name)}</a>
       <span style="color:var(--muted);font-size:12px">${faNum(Math.round(f.size/1024))} کیلوبایت — ${esc(f.by)}</span>
       ${S.presentedFileId===f.id?'<span class="badge">در حال نمایش</span>':''}
       ${previewable(f)?`<button data-action="preview-file" data-id="${f.id}">👁️ پیش‌نمایش</button>`:''}
@@ -1462,19 +1492,41 @@ function previewable(f){
   return /\.(png|jpe?g|gif|webp|pdf)$/i.test(f.name||'');
 }
 let previewFileId=null;
-function showFilePreview(f){
+let previewUrl=null;
+async function fetchFileBlob(f,inline){
+  const r=await fetch('/api/classes/'+S.code+'/files/'+f.id+(inline?'?inline=1':''),
+    {headers:{'x-token':S.token}});
+  if(!r.ok) throw new Error('file');
+  return r.blob();
+}
+async function downloadFile(f){
+  try{
+    const blob=await fetchFileBlob(f,false);
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(_){ toast('دانلود فایل انجام نشد؛ دوباره تلاش کن.'); }
+}
+async function showFilePreview(f){
   if(!f||!previewable(f)) return;
   previewFileId=f.id;
-  const url='/api/classes/'+S.code+'/files/'+f.id+'?inline=1&token='+encodeURIComponent(S.token);
   $('fpName').textContent=f.name;
-  const body=$('fpBody'); body.innerHTML='';
-  const isPdf=(f.mime==='application/pdf')||/\.pdf$/i.test(f.name||'');
-  const el=document.createElement(isPdf?'iframe':'img');
-  el.src=url; if(!isPdf) el.alt=f.name; else el.title=f.name;
-  body.appendChild(el);
+  const body=$('fpBody'); body.innerHTML='<div style="color:#fff;font-weight:800">در حال باز کردن فایل…</div>';
   $('filePreview').classList.remove('hidden'); ensureNavGuard();
+  try{
+    const blob=await fetchFileBlob(f,true);
+    if(previewFileId!==f.id) return; // closed/switched meanwhile
+    if(previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(blob);
+    body.innerHTML='';
+    const isPdf=(f.mime==='application/pdf')||/\.pdf$/i.test(f.name||'');
+    const el=document.createElement(isPdf?'iframe':'img');
+    el.src=previewUrl; if(!isPdf) el.alt=f.name; else el.title=f.name;
+    body.appendChild(el);
+  }catch(_){ if(previewFileId===f.id) body.innerHTML='<div style="color:#fff;font-weight:800">فایل باز نشد؛ دوباره تلاش کن.</div>'; }
 }
-function closeFilePreview(){ previewFileId=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML=''; }
+function closeFilePreview(){ previewFileId=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML='';
+  if(previewUrl){ URL.revokeObjectURL(previewUrl); previewUrl=null; } }
 async function uploadFile(input){
   const file=input.files[0]; if(!file) return;
   if(file.size>10*1024*1024){ toast('حجم فایل بیشتر از ۱۰ مگابایت است.'); return; }
@@ -1554,10 +1606,16 @@ function starBurst(){
 }
 function toggleSetting(key){ const next={...S.settings}; next[key]=!next[key];
   S.settings=next; renderSettings(); send({type:'settings',...next}); }
-function downloadAttendance(){
-  const a=document.createElement('a');
-  a.href='/api/classes/'+S.code+'/attendance.csv?token='+encodeURIComponent(S.token);
-  a.download=''; document.body.appendChild(a); a.click(); a.remove();
+async function downloadAttendance(){
+  try{
+    const r=await fetch('/api/classes/'+S.code+'/attendance.csv',{headers:{'x-token':S.token}});
+    if(!r.ok) throw new Error('csv');
+    const blob=await r.blob();
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='حضور و غیاب '+(S.title||'کلاس')+'.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(_){ toast('گزارش حضور و غیاب دانلود نشد؛ دوباره تلاش کن.'); }
 }
 function syncHandBtn(){
   const mine=S.participants.find(p=>p.id===S.meId);
@@ -1593,9 +1651,12 @@ function boardView(){ const cv=$('board'), W=cv.width, H=cv.height;
   const scale=Math.min(W/BOARD_W,H/BOARD_H);
   return {scale, ox:(W-BOARD_W*scale)/2, oy:(H-BOARD_H*scale)/2, w:BOARD_W*scale, h:BOARD_H*scale}; }
 function updateBoardTouch(){ const cv=$('board'); if(!cv) return;
-  // Idle board stays scrollable (touch-action:pan-y); only an active stroke
-  // gets .drawing (touch-action:none), so drawing never traps page scroll.
-  cv.classList.toggle('drawing', !!drawing); }
+  // touch-action must be decided BEFORE the gesture starts: changing it on
+  // pointerdown is too late and the browser cancels vertical strokes as a
+  // scroll. So while the user may draw (and is not in move mode) the board
+  // owns touch (none); otherwise it scrolls (pan-y). The room itself never
+  // page-scrolls; panels scroll internally.
+  cv.classList.toggle('drawing', !!drawing || (canDraw() && !moveMode)); }
 function toggleMoveMode(){ moveMode=!moveMode;
   $('moveBtn').textContent=moveMode?'✏️ نوشتن روی تخته':'✋ جابه‌جایی صفحه';
   $('moveBtn').classList.toggle('on',moveMode); updateBoardTouch(); }
@@ -1805,6 +1866,7 @@ function addPage(){ send({type:'board-page',add:true}); }
 const AV={ joined:false, micStream:null, camStream:null, screenStream:null,
   micWanted:false, camWanted:false, micBusy:false, camBusy:false,
   peers:new Map(), remoteStreams:new Map(), iceQueues:new Map(),
+  transceivers:new Map(), epochs:new Map(), // participantId -> {audio,video} / av epoch
   makingOffer:new Set(), ignoreOffer:new Set(), restartAt:new Map(), failToasted:new Set() };
 const me=()=>S.participants.find(p=>p.id===S.meId);
 const micAllowed=()=>isTeacher()||!!(me()&&me().micAllowed);
@@ -1842,6 +1904,7 @@ function connectAvPeers(){
 function stopAV(){
   AV.joined=false; AV.micWanted=false; AV.camWanted=false;
   for(const id of [...AV.peers.keys()]) closePeer(id);
+  AV.epochs.clear();
   for(const st of [AV.micStream,AV.camStream,AV.screenStream]) if(st) st.getTracks().forEach(t=>t.stop());
   AV.micStream=null; AV.camStream=null; AV.screenStream=null;
   $('videos').innerHTML='';
@@ -1867,8 +1930,7 @@ async function toggleMic(){
   ensureMesh(); unlockAudio();
   if(micLive()){ // turn ONLY the microphone off
     AV.micWanted=false;
-    for(const pc of AV.peers.values()){ const tr=pc.getTransceivers().find(x=>x.sender&&x.receiver&&x.receiver.track&&x.receiver.track.kind==='audio')
-      ||pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind==='audio');
+    for(const id of AV.peers.keys()){ const tr=transceiverFor(id,'audio');
       if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
     AV.micStream.getTracks().forEach(t=>t.stop()); AV.micStream=null;
     updateMicBtn(); reportMedia(); syncLocalTile();
@@ -1908,8 +1970,8 @@ async function toggleCam(){
   ensureMesh(); unlockAudio();
   if(camLive()){ // turn ONLY the camera off
     AV.camWanted=false;
-    if(!screenTrack()) for(const pc of AV.peers.values()){
-      const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
+    if(!screenTrack()) for(const id of AV.peers.keys()){
+      const tr=transceiverFor(id,'video'); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
     AV.camStream.getTracks().forEach(t=>t.stop()); AV.camStream=null;
     updateCamBtn(); reportMedia(); syncLocalTile();
     toast('دوربین بسته شد.');
@@ -1936,15 +1998,20 @@ async function toggleCam(){
   updateCamBtn(); reportMedia(); syncLocalTile();
   toast('دوربین روشن شد. 📷');
 }
-function videoTransceiver(pc){
-  return pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video')
-      || pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind==='video') || null;
+function transceiverFor(id,kind){
+  const rec=AV.transceivers.get(id);
+  if(rec&&rec[kind]) return rec[kind];
+  const pc=AV.peers.get(id); if(!pc) return null;
+  // Fallback only: match by m-line kind via receiver track kind.
+  return pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind===kind)||null;
 }
 function publishTrack(id,pc,track){
-  const tr=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind===track.kind)
-        || pc.getTransceivers().find(x=>x.sender&&x.sender.track&&x.sender.track.kind===track.kind);
+  if(AV.peers.get(id)!==pc) return; // stale peer: never publish onto it
+  const tr=transceiverFor(id,track.kind);
   if(tr){ tr.sender.replaceTrack(track).catch(()=>{}); return; } // negotiated m-line: no renegotiation needed
-  pc.addTrack(track,new MediaStream([track]));
+  const sender=pc.addTrack(track,new MediaStream([track]));
+  const rec=AV.transceivers.get(id)||{}; rec[track.kind]=pc.getTransceivers().find(x=>x.sender===sender)||rec[track.kind];
+  AV.transceivers.set(id,rec);
   makeOffer(id);
 }
 function reportMedia(){
@@ -1972,7 +2039,7 @@ function syncPublish(){
   // but stop publishing video if the presenter role was taken away.
   if(!canPublishVideo()&&camLive()&&!isTeacher()){
     AV.camWanted=false;
-    if(!screenTrack()) for(const pc of AV.peers.values()){ const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
+    if(!screenTrack()) for(const id of AV.peers.keys()){ const tr=transceiverFor(id,'video'); if(tr) tr.sender.replaceTrack(null).catch(()=>{}); }
     AV.camStream.getTracks().forEach(t=>t.stop()); AV.camStream=null;
     updateCamBtn(); toast('ارائه‌دهنده نیستی؛ دوربینت بسته شد.');
   }
@@ -2021,6 +2088,18 @@ function syncLocalTile(){
   t.classList.toggle('screen-tile',!!screenTrack());
   t.querySelector('.mic').textContent=(micLive()&&micTrack().enabled)?'🎙':'🔇';
 }
+function prunePeers(){
+  for(const id of [...AV.peers.keys()]){
+    const p=S.participants.find(x=>x.id===id);
+    if(!p||!p.connected||p.kicked||!p.avJoined) closePeer(id);
+  }
+  document.querySelectorAll('#videos .tile').forEach(tile=>{
+    const id=tile.id.replace(/^tile-/,'');
+    if(id===S.meId) return;
+    const p=S.participants.find(x=>x.id===id);
+    if(!p||!p.connected||p.kicked) tile.remove();
+  });
+}
 function syncTiles(){
   for(const p of S.participants){
     const tile=document.getElementById('tile-'+p.id);
@@ -2040,29 +2119,40 @@ function peerConn(id){
   if(pc&&pc.connectionState!=='closed') return pc;
   pc=new RTCPeerConnection(ICE);
   AV.peers.set(id,pc);
-  // Always negotiate audio + video m-lines, even receive-only.
-  const a=micTrack();
-  if(a) pc.addTrack(a,new MediaStream([a])); else pc.addTransceiver('audio',{direction:'sendrecv'});
-  const v=screenTrack()||camTrack();
-  if(v) pc.addTrack(v,new MediaStream([v])); else pc.addTransceiver('video',{direction:'sendrecv'});
-  pc.onicecandidate=e=>{ if(e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); };
+  AV.remoteStreams.delete(id); // fresh stream per peer generation: no stale tracks
+  // Always negotiate audio + video m-lines, even receive-only. Keep the exact
+  // transceiver objects so replaceTrack can never land on the wrong m-line.
+  const a=micTrack(), v=screenTrack()||camTrack();
+  const rec={};
+  if(a){ const snd=pc.addTrack(a,new MediaStream([a])); rec.audio=pc.getTransceivers().find(x=>x.sender===snd); }
+  else rec.audio=pc.addTransceiver('audio',{direction:'sendrecv'});
+  if(v){ const snd=pc.addTrack(v,new MediaStream([v])); rec.video=pc.getTransceivers().find(x=>x.sender===snd); }
+  else rec.video=pc.addTransceiver('video',{direction:'sendrecv'});
+  AV.transceivers.set(id,rec);
+  const isCurrent=()=>AV.peers.get(id)===pc;
+  pc.onicecandidate=e=>{ if(isCurrent()&&e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); };
   pc.ontrack=e=>{
+    if(!isCurrent()) return; // event from a replaced peer: ignore, it caused swapped audio/video
     let stream=AV.remoteStreams.get(id);
     if(!stream){ stream=new MediaStream(); AV.remoteStreams.set(id,stream); }
+    // Exactly one track per kind, keyed to THIS participant id. Never merge
+    // e.streams (sender-side stream ids are not participant identity).
+    for(const t of stream.getTracks()) if(t.kind===e.track.kind&&t!==e.track) stream.removeTrack(t);
     if(!stream.getTracks().includes(e.track)) stream.addTrack(e.track);
-    if(e.streams&&e.streams[0]) for(const t of e.streams[0].getTracks())
-      if(!stream.getTracks().includes(t)) stream.addTrack(t);
+    e.track.onended=()=>{ if(isCurrent()&&stream.getTracks().includes(e.track)) stream.removeTrack(e.track); };
     const p=S.participants.find(x=>x.id===id);
     const tile=addTile(id,p?p.name:'دانش‌آموز',stream,false);
+    tile.dataset.participantId=id;
     if(p&&p.role==='teacher') tile.classList.add('teacher-tile');
     syncTiles();
   };
-  pc.onnegotiationneeded=()=>makeOffer(id);
+  pc.onnegotiationneeded=()=>{ if(isCurrent()) makeOffer(id); };
   pc.onconnectionstatechange=()=>{
+    if(!isCurrent()) return;
     if(pc.connectionState==='connected'){ AV.failToasted.delete(id); syncTiles(); }
-    else if(pc.connectionState==='failed') restartPeer(id,pc);
+    else if(pc.connectionState==='failed') rebuildPeer(id,pc);
     else if(pc.connectionState==='disconnected'){
-      setTimeout(()=>{ if(AV.peers.get(id)===pc&&pc.connectionState==='disconnected') restartPeer(id,pc); },5000);
+      setTimeout(()=>{ if(isCurrent()&&pc.connectionState==='disconnected') restartPeer(id,pc); },5000);
     }
     else if(pc.connectionState==='closed') closePeer(id);
   };
@@ -2090,8 +2180,27 @@ async function makeOffer(id){
     send({type:'signal',to:id,data:{sdp:pc.localDescription}});
   }catch(_){}finally{ AV.makingOffer.delete(id); }
 }
-function onPeerAvJoin(id){
+function rebuildPeer(id,oldPc){
+  if(oldPc&&AV.peers.get(id)!==oldPc) return;
+  const last=AV.restartAt.get(id)||0;
+  if(Date.now()-last<5000) return;
+  AV.restartAt.set(id,Date.now());
+  closePeer(id);
+  peerConn(id);
+  if(S.meId<id) makeOffer(id);
+  else send({type:'signal',to:id,data:{hello:true}});
+  if(!AV.failToasted.has(id)){
+    AV.failToasted.add(id);
+    toast('صدا در حال وصل‌شدن دوباره است؛ اگر وصل نشد اینترنت را عوض کن (وای‌فای/داده) و صفحه را تازه کن.');
+  }
+}
+function onPeerAvJoin(id,epoch){
   if(!AV.joined||id===S.meId) return;
+  const prevEpoch=AV.epochs.get(id);
+  if(epoch!=null) AV.epochs.set(id,epoch);
+  // Same participant id, new AV session (reconnect/refresh): the old peer is
+  // dead even if it still says "connected" — rebuild from scratch.
+  if(epoch!=null&&prevEpoch!=null&&epoch!==prevEpoch&&AV.peers.has(id)){ closePeer(id); }
   const pc=AV.peers.get(id);
   if(pc&&pc.connectionState==='connected') return;
   peerConn(id);
@@ -2103,7 +2212,9 @@ async function flushIceQueue(id,pc){
   for(const c of q) await pc.addIceCandidate(c).catch(()=>{});
 }
 async function onSignal(from,data){
-  if(!data) return;
+  if(!data||from===S.meId) return;
+  const sender=S.participants.find(x=>x.id===from);
+  if(sender&&(sender.kicked||!sender.connected)) return;
   if(!AV.joined) ensureMesh();
   const pc=peerConn(from);
   const polite=S.meId>from;
@@ -2139,6 +2250,7 @@ async function onSignal(from,data){
 function closePeer(id){
   const pc=AV.peers.get(id);
   AV.iceQueues.delete(id); AV.makingOffer.delete(id); AV.ignoreOffer.delete(id);
+  AV.transceivers.delete(id);
   AV.restartAt.delete(id); AV.remoteStreams.delete(id);
   if(pc){ try{pc.close();}catch(_){} AV.peers.delete(id); }
   const tile=document.getElementById('tile-'+id); if(tile) tile.remove();
@@ -2163,7 +2275,7 @@ function stopScreen(){
   if(!AV.screenStream) return;
   AV.screenStream.getTracks().forEach(t=>t.stop()); AV.screenStream=null;
   const cam=camLive()?camTrack():null;
-  for(const pc of AV.peers.values()){ const tr=videoTransceiver(pc); if(tr) tr.sender.replaceTrack(cam).catch(()=>{}); }
+  for(const id of AV.peers.keys()){ const tr=transceiverFor(id,'video'); if(tr) tr.sender.replaceTrack(cam).catch(()=>{}); }
   syncLocalTile(); reportMedia();
   $('screenBtn').textContent='🖥️ اشتراک صفحه'; $('screenBtn').classList.remove('on');
 }
@@ -2171,9 +2283,11 @@ function stopScreen(){
 
 if(window.visualViewport){
   const vv=window.visualViewport, baseH=vv.height;
-  vv.addEventListener('resize',()=>{
+  const applyVv=()=>{
+    document.documentElement.style.setProperty('--vvh', vv.height+'px');
     document.body.classList.toggle('kb-open', baseH-vv.height>150);
-  });
+  };
+  vv.addEventListener('resize',applyVv); applyVv();
 }
 // ===== init: join link /class/gradeN or ?join=CODE, admin, session restore =====
 (async function init(){
