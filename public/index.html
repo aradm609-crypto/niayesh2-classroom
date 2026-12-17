@@ -678,6 +678,26 @@ textarea{border-radius:22px!important}
   footer.controls button:not(.hidden){min-height:54px!important;border-radius:20px!important;padding:4px 2px!important;font-size:10px!important}
   #roomTitle{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:15px!important;line-height:1.3!important;min-width:84px!important}
 }
+
+/* ===== final Skyroom-like layout: board center, side panel, bottom controls ===== */
+@media (min-width:861px){
+  main.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0}
+  body.panel-closed main.stage,body.board-only.student main.stage{grid-template-columns:minmax(0,1fr)}
+  section.board-wrap{display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px}
+  #boardBox{flex:1 1 auto;min-height:0}
+  aside.panel{display:flex;flex-direction:column;min-height:0;border-inline-start:2px solid var(--line)}
+  .panel-tabs{flex:0 0 auto;position:sticky;top:0;z-index:3}
+  footer.controls{justify-content:center}
+  #teacherMenuBtn{font-weight:900}
+}
+@media (max-width:860px){
+  main.stage{display:block;position:relative;overflow:hidden}
+  section.board-wrap{height:100%;display:flex;flex-direction:column;padding:6px}
+  #videos{height:64px;min-height:64px;max-height:64px}
+  footer.controls{order:5}
+  #mobileNav{order:6;display:flex}
+  body.board-only.student #mobileNav{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -911,7 +931,7 @@ textarea{border-radius:22px!important}
     <button id="leaveBtn" onclick="leaveRoom()">🚪 خروج از کلاس</button>
     <button id="endBtn" class="danger hidden" onclick="endSession()">⛔ پایان جلسه برای همه</button>
   </footer>
-  <button id="soundUnlockBtn" class="hidden" onclick="unlockAudio()">🔊 برای شنیدن صدا اینجا بزن</button>
+  <button id="soundUnlockBtn" class="hidden" onclick="unlockAudio()">🔊 فعال‌سازی صدا</button>
   <button id="panelOpenBtn" class="hidden" onclick="openPanel()">👥 باز کردن پنل</button>
 </div>
 
@@ -932,7 +952,7 @@ textarea{border-radius:22px!important}
     <ul>
       <li>روی لینک کلاس خودت که مدرسه فرستاده بزن، اسمت را کامل بنویس و وارد کلاس شو. هر پایه فقط یک لینک دارد و همه درس‌ها در همان کلاس برگزار می‌شود.</li>
       <li><b>میکروفون و دوربین جدا جدا باز می‌شوند:</b> دکمه «🎤 صدا» فقط میکروفون را باز می‌کند و دکمه «📷 تصویر» فقط دوربین را؛ برای هر کدام مرورگر جدا اجازه می‌خواهد و باید روی «اجازه دادن» بزنی. اگر اشتباهی «مسدود کردن» زدی، روی علامت قفل کنار نشانی سایت بزن و اجازه همان یکی را فعال کن، بعد دوباره دکمه‌اش را بزن.</li>
-      <li>صدای معلم خودش وصل می‌شود و لازم نیست میکروفونت را باز کنی تا بشنوی. اگر دکمه نارنجی «🔊 برای شنیدن صدا اینجا بزن» آمد، یک بار رویش بزن تا مرورگر اجازه پخش صدا بدهد.</li>
+      <li>صدای معلم خودش وصل می‌شود و لازم نیست میکروفونت را باز کنی تا بشنوی. اگر دکمه نارنجی «🔊 فعال‌سازی صدا» آمد، یک بار رویش بزن تا مرورگر اجازه پخش صدا بدهد.</li>
       <li>اگر سؤالت خصوصی است، در گفتگو گزینه «فقط برای معلم» را بزن تا فقط معلم پیامت را ببیند. معلم هم می‌تواند حالت گفتگو را عوض کند: «گفتگوی عمومی»، «فقط برای معلم» (پیام بچه‌ها فقط برای معلم می‌رود) یا «گفتگوی بسته» (بچه‌ها نمی‌توانند پیام بدهند).</li>
       <li>میکروفون تو اول بسته است. برای حرف زدن «دست بلند کردن» را بزن؛ وقتی معلم صدایت را باز کرد، دکمه «🎤 صدا» را بزن تا میکروفونت روشن شود. دوربینت هم فقط وقتی ارائه‌دهنده باشی با دکمه «📷 تصویر» باز می‌شود.</li>
       <li>اگر صدا وصل نشد: اینترنتت را عوض کن (وای‌فای/داده)، صفحه را تازه کن و دوباره اجازه میکروفون بده.</li>
@@ -980,7 +1000,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const faNum = n => Number(n).toLocaleString('fa-IR');
 const faDigits = v => String(v).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 let S = { code:null, token:null, meId:null, role:null, name:null, title:'', ws:null,
-  participants:[], board:{pages:[[]],currentPage:0}, chat:[], pinnedChat:null, files:[], poll:null,
+  participants:[], board:{pages:[[]],currentPage:0}, chat:[], pinnedChat:null, files:[], books:[], poll:null,
   settings:{entryLocked:false,chatLocked:false,chatMode:'public',boardLocked:true,boardOnly:false}, presenterId:null, presentedFileId:null,
   schedule:{startAt:null,endAt:null}, entryOpen:false,
   ended:false, teacherAway:false, hand:false, startedAt:Date.now(), reconnectMs:1000, intentionalClose:false };
@@ -1370,6 +1390,7 @@ function onMsg(m){
       if(!m.fileId && previewFileId && !isTeacher()) closeFilePreview();
       break;
     case 'files': S.files=m.files; renderFiles(); break;
+    case 'books': S.books=m.books||[]; renderFiles(); break;
     case 'poll': S.poll=m.poll; renderPoll(); break;
     case 'hand-raised': if(isTeacher()) toast(m.name+' دست بلند کرد.'); break;
     case 'mic-permission': onMicPermission(m); break;
@@ -1391,7 +1412,7 @@ function onMsg(m){
 }
 function applyState(st){
   S.title=st.title; S.participants=st.participants; S.board=st.board; S.chat=st.chat; S.pinnedChat=st.pinnedChat||null;
-  S.files=st.files; S.poll=st.poll; S.settings=st.settings; S.presenterId=st.presenterId;
+  S.files=st.files; S.books=st.books||[]; S.poll=st.poll; S.settings=st.settings; S.presenterId=st.presenterId;
   S.presentedFileId=st.presentedFileId; S.ended=st.ended; S.teacherAway=st.teacherAway;
   S.schedule=st.schedule||{startAt:null,endAt:null}; S.entryOpen=st.entryOpen;
   $('roomTitle').textContent=st.title;
@@ -1521,6 +1542,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.action==='present-file') send({type:'present-file',fileId:S.presentedFileId===id?null:id});
   else if(b.dataset.action==='preview-file') showFilePreview(S.files.find(f=>f.id===id));
   else if(b.dataset.action==='download-file'){ e.preventDefault(); const f=S.files.find(x=>x.id===id); if(f) downloadFile(f); }
+  else if(b.dataset.action==='view-book'){ const bk=(S.books||[]).find(x=>x.id===id); if(bk) viewBook(bk); }
+  else if(b.dataset.action==='download-book'){ e.preventDefault(); const bk=(S.books||[]).find(x=>x.id===id); if(bk) downloadBook(bk); }
+  else if(b.dataset.action==='delete-book'){ const bk=(S.books||[]).find(x=>x.id===id); if(bk) deleteBook(bk); }
   else if(b.dataset.action==='poll-vote') send({type:'poll-vote',pollId:S.poll?S.poll.id:null,index:Number(b.dataset.index)});
 });
 function scrollChatBottom(force){
@@ -1592,9 +1616,11 @@ function exportChat(){
 }
 function renderFiles(){
   const up = isTeacher() ? `<div style="margin-bottom:10px">
-      <label style="margin:0 0 4px">گذاشتن فایل برای بچه‌ها (حداکثر ۱۰ مگابایت)</label>
+      <label style="margin:0 0 4px">گذاشتن فایل یا عکس برای بچه‌ها (حداکثر ۲۰ مگابایت)</label>
+      <label for="imageInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin:0">📷 عکس از گالری یا دوربین</label>
+      <input type="file" id="imageInput" class="hidden" accept="image/*,.heic,.heif" onchange="uploadFile(this,'image')">
       <label for="fileInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin:0">انتخاب فایل</label>
-      <input type="file" id="fileInput" class="hidden" onchange="uploadFile(this)">
+      <input type="file" id="fileInput" class="hidden" accept="image/*,.heic,.heif,.pdf,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp3,.mp4" onchange="uploadFile(this)">
     </div>` : '';
   $('panelFiles').innerHTML = up + (S.files.map(f=>`
     <div class="file-row">
@@ -1604,11 +1630,29 @@ function renderFiles(){
       ${previewable(f)?`<button data-action="preview-file" data-id="${f.id}">👁️ پیش‌نمایش</button>`:''}
       ${isTeacher()?`<button style="margin-inline-start:auto" data-action="present-file" data-id="${f.id}">${S.presentedFileId===f.id?'توقف نمایش':'نمایش به کلاس'}</button>`:''}
     </div>`).join('') || '<div class="empty-state"><span class="big">📁</span>هنوز فایلی گذاشته نشده است.<br>معلم که فایل بگذارد، اینجا می‌بینی.</div>');
+  const booksHtml = `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+    <b>📚 کتاب‌های درسی (PDF)</b>
+    ${isTeacher()?`<div style="margin:8px 0">
+      <label style="margin:0 0 4px">نام کتاب</label>
+      <input id="bookTitle" placeholder="مثلاً کتاب ریاضی" maxlength="120">
+      <label for="bookInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin-top:8px">📕 انتخاب کتاب PDF (حداکثر ۱۰۰ مگابایت)</label>
+      <input type="file" id="bookInput" class="hidden" accept="application/pdf,.pdf" onchange="uploadBook(this)">
+      <div id="bookProgress" class="field-hint" role="status"></div>
+    </div>`:''}
+    ${(S.books||[]).map(bk=>`<div class="file-row">
+      <span>📕 ${esc(bk.name)}</span>
+      <span style="color:var(--muted);font-size:12px">${faNum(Math.max(1,Math.round(bk.size/1024/1024)))} مگابایت</span>
+      <button data-action="view-book" data-id="${bk.id}">👁️ خواندن کتاب</button>
+      <button data-action="download-book" data-id="${bk.id}">⬇️ دانلود</button>
+      ${isTeacher()?`<button data-action="delete-book" data-id="${bk.id}">🗑️ حذف کتاب</button>`:''}
+    </div>`).join('') || '<div class="empty-state"><span class="big">📚</span>هنوز کتابی گذاشته نشده است.</div>'}
+  </div>`;
+  $('panelFiles').innerHTML += booksHtml;
 }
 function previewable(f){
   if(!f) return false;
   if(f.mime) return f.mime.startsWith('image/')||f.mime==='application/pdf';
-  return /\.(png|jpe?g|gif|webp|pdf)$/i.test(f.name||'');
+  return /\.(png|jpe?g|gif|webp|heic|heif|pdf)$/i.test(f.name||'');
 }
 let previewFileId=null;
 let previewUrl=null;
@@ -1640,22 +1684,115 @@ async function showFilePreview(f){
     body.innerHTML='';
     const isPdf=(f.mime==='application/pdf')||/\.pdf$/i.test(f.name||'');
     const el=document.createElement(isPdf?'iframe':'img');
-    el.src=previewUrl; if(!isPdf) el.alt=f.name; else el.title=f.name;
+    if(!isPdf){ el.alt=f.name; el.onerror=()=>{ body.innerHTML='<div style="color:#fff;font-weight:800">این عکس در مرورگرت نمایش داده نمی‌شود (مثلاً HEIC)؛ از فهرست فایل‌ها دانلودش کن.</div>'; }; } else el.title=f.name;
+    el.src=previewUrl;
     body.appendChild(el);
   }catch(_){ if(previewFileId===f.id) body.innerHTML='<div style="color:#fff;font-weight:800">فایل باز نشد؛ دوباره تلاش کن.</div>'; }
 }
-function closeFilePreview(){ previewFileId=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML='';
+function closeFilePreview(){ previewFileId=null; pdfBookId=null; pdfDoc=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML='';
   if(previewUrl){ URL.revokeObjectURL(previewUrl); previewUrl=null; } }
-async function uploadFile(input){
+const MAX_UPLOAD_BYTES=20*1024*1024; // 20 MB, same cap as server/storage
+async function uploadFile(input,kind){
   const file=input.files[0]; if(!file) return;
-  if(file.size>10*1024*1024){ toast('حجم فایل بیشتر از ۱۰ مگابایت است.'); return; }
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  const imageExts=['png','jpg','jpeg','gif','webp','heic','heif'];
+  const fileExts=[...imageExts,'pdf','txt','doc','docx','ppt','pptx','xls','xlsx','mp3','mp4'];
+  if(file.size>MAX_UPLOAD_BYTES){ toast('حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.'); input.value=''; return; }
+  if(!file.size){ toast('این فایل خالی است؛ یک فایل دیگر انتخاب کن.'); input.value=''; return; }
+  if(kind==='image'&&!imageExts.includes(ext)&&!(file.type||'').startsWith('image/')){
+    toast('فقط عکس می‌شود گذاشت؛ از گالری یا دوربین یک عکس انتخاب کن.'); input.value=''; return; }
+  if(kind!=='image'&&!fileExts.includes(ext)){
+    toast('این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.'); input.value=''; return; }
+  toast('در حال گذاشتن فایل…');
   const fd=new FormData(); fd.append('file',file);
   try{
     const r=await fetch('/api/classes/'+S.code+'/files',{method:'POST',headers:{'x-token':S.token},body:fd});
     const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'آپلود ناموفق بود.');
     toast('فایل گذاشته شد.');
-  }catch(err){ toast(err.message); }
+  }catch(err){ toast(err.message||'بارگذاری فایل ناموفق بود؛ اینترنت را بررسی کن و دوباره تلاش کن.'); }
   input.value='';
+}
+
+// ---- PDF books (teacher uploads <=100MB; class members read/download) ----
+const MAX_BOOK_BYTES=100*1024*1024;
+function uploadBook(input){
+  const file=input.files[0]; if(!file) return;
+  const prog=$('bookProgress');
+  const done=msg=>{ if(prog) prog.textContent=msg||''; input.value=''; };
+  if(file.size>MAX_BOOK_BYTES){ toast('حجم کتاب بیشتر از ۱۰۰ مگابایت است؛ فایل کوچک‌تری انتخاب کن.'); done(''); return; }
+  if(!file.size){ toast('این فایل خالی است؛ یک PDF دیگر انتخاب کن.'); done(''); return; }
+  if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){
+    toast('فقط کتاب PDF می‌شود گذاشت؛ یک فایل PDF انتخاب کن.'); done(''); return; }
+  const title=(($('bookTitle')||{}).value||'').trim()||file.name.replace(/\.pdf$/i,'');
+  const fd=new FormData(); fd.append('title',title); fd.append('file',file);
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/api/classes/'+S.code+'/books');
+  xhr.setRequestHeader('x-token',S.token);
+  xhr.upload.onprogress=e=>{ if(e.lengthComputable&&prog)
+    prog.textContent='در حال بارگذاری کتاب… '+faNum(Math.round(e.loaded/e.total*100))+'٪'; };
+  xhr.onload=()=>{ let d={}; try{ d=JSON.parse(xhr.responseText); }catch(_){}
+    if(xhr.status>=200&&xhr.status<300){ toast('کتاب گذاشته شد. 📚'); done('بارگذاری کتاب تمام شد.'); }
+    else { toast(d.error||'بارگذاری کتاب ناموفق بود؛ دوباره تلاش کن.'); done(''); } };
+  xhr.onerror=()=>{ toast('بارگذاری کتاب ناموفق بود؛ اینترنت را بررسی کن و دوباره تلاش کن.'); done(''); };
+  if(prog) prog.textContent='در حال بارگذاری کتاب… ۰٪';
+  xhr.send(fd);
+}
+async function fetchBookBlob(bk){
+  const r=await fetch('/api/classes/'+S.code+'/books/'+bk.id+'?inline=1',{headers:{'x-token':S.token}});
+  if(!r.ok){ const d=await r.json().catch(()=>({})); throw new Error(d.error||'کتاب باز نشد؛ دوباره تلاش کن.'); }
+  return r.blob();
+}
+async function downloadBook(bk){
+  try{ const blob=await fetchBookBlob(bk);
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=bk.name+'.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(err){ toast(err.message); }
+}
+async function deleteBook(bk){
+  if(!confirm('کتاب «'+bk.name+'» حذف شود؟')) return;
+  try{ const r=await fetch('/api/classes/'+S.code+'/books/'+bk.id,{method:'DELETE',headers:{'x-token':S.token}});
+    const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'حذف کتاب ناموفق بود.');
+    toast('کتاب حذف شد.');
+  }catch(err){ toast(err.message); }
+}
+let pdfDoc=null, pdfPageNum=1, pdfBookId=null;
+async function viewBook(bk){
+  pdfBookId=bk.id; pdfPageNum=1;
+  $('fpName').textContent='📕 '+bk.name;
+  const body=$('fpBody');
+  body.innerHTML='<div style="color:#fff;font-weight:800">در حال باز کردن کتاب…</div>';
+  $('filePreview').classList.remove('hidden'); ensureNavGuard();
+  try{
+    const [blob,pdfjs]=await Promise.all([fetchBookBlob(bk),import('/vendor/pdfjs/pdf.min.mjs')]);
+    if(pdfBookId!==bk.id) return;
+    pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
+    pdfDoc=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;
+    body.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;width:100%;height:100%">
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;color:#fff;font-weight:800">
+        <button id="pdfPrev">▶️ صفحه قبل</button><span id="pdfPageInfo"></span><button id="pdfNext">صفحه بعد ◀️</button>
+      </div>
+      <div id="pdfScroll" style="flex:1;min-height:0;overflow:auto;text-align:center"></div></div>`;
+    $('pdfPrev').onclick=()=>{ if(pdfPageNum>1){ pdfPageNum--; renderPdfPage(); } };
+    $('pdfNext').onclick=()=>{ if(pdfDoc&&pdfPageNum<pdfDoc.numPages){ pdfPageNum++; renderPdfPage(); } };
+    await renderPdfPage();
+  }catch(err){ if(pdfBookId===bk.id)
+    body.innerHTML='<div style="color:#fff;font-weight:800">'+esc(err.message||'کتاب باز نشد؛ دوباره تلاش کن.')+'</div>'; }
+}
+async function renderPdfPage(){
+  if(!pdfDoc) return;
+  const page=await pdfDoc.getPage(pdfPageNum);
+  const wrap=$('pdfScroll'); if(!wrap) return;
+  const base=page.getViewport({scale:1});
+  const scale=Math.min(2,(wrap.clientWidth-8)/base.width);
+  const vp=page.getViewport({scale:Math.max(scale,0.5)});
+  const canvas=document.createElement('canvas');
+  canvas.width=vp.width; canvas.height=vp.height;
+  canvas.style.maxWidth='100%'; canvas.style.background='#fff'; canvas.style.borderRadius='8px';
+  wrap.innerHTML=''; wrap.appendChild(canvas); wrap.scrollTop=0;
+  const info=$('pdfPageInfo');
+  if(info) info.textContent='صفحه '+faNum(pdfPageNum)+' از '+faNum(pdfDoc.numPages);
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
 }
 function renderPoll(){
   $('pollForm').classList.toggle('hidden',!isTeacher());
@@ -2013,9 +2150,10 @@ function addPage(){ send({type:'board-page',add:true}); }
 // a student who offered first published no audio track, so no voice flowed).
 const AV={ joined:false, micStream:null, camStream:null, screenStream:null,
   micWanted:false, camWanted:false, micBusy:false, camBusy:false,
-  peers:new Map(), remoteStreams:new Map(), iceQueues:new Map(),
+  peers:new Map(), remoteStreams:new Map(), remoteAudioStreams:new Map(), iceQueues:new Map(),
   transceivers:new Map(), epochs:new Map(), // participantId -> {audio,video} / av epoch
   makingOffer:new Set(), ignoreOffer:new Set(), restartAt:new Map(), failToasted:new Set() };
+const avLog=(...a)=>{ try{ console.log('[AV]',...a); }catch(_){} };
 const me=()=>S.participants.find(p=>p.id===S.meId);
 const micAllowed=()=>isTeacher()||!!(me()&&me().micAllowed);
 const canPublishAudio=()=>isTeacher()||micAllowed()||S.presenterId===S.meId;
@@ -2091,10 +2229,12 @@ async function toggleMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('مرورگرت میکروفون را پشتیبانی نمی‌کند؛ با کروم یا مرورگر به‌روز وارد شو.'); return; }
   AV.micBusy=true; $('micBtn').textContent='🎤 در حال باز کردن میکروفون…';
   try{
+    avLog('getUserMedia audio start');
     // ONLY audio is requested here — the camera is never touched by this button.
     AV.micStream=await navigator.mediaDevices.getUserMedia({
       audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}, video:false});
   }catch(err){
+    avLog('getUserMedia audio error',err&&err.name);
     AV.micStream=null; updateMicBtn();
     toast(err&&err.name==='NotFoundError'?'میکروفونی روی این دستگاه پیدا نشد.'
       :'اجازه میکروفون داده نشد. روی علامت قفل کنار نشانی سایت بزن، اجازه میکروفون را فعال کن و دوباره دکمه «🎤 صدا» را بزن.');
@@ -2102,6 +2242,7 @@ async function toggleMic(){
   }finally{ AV.micBusy=false; }
   AV.micWanted=true;
   const track=micTrack();
+  avLog('getUserMedia audio ok track',track&&{readyState:track.readyState,enabled:track.enabled,muted:track.muted},'peers',AV.peers.size);
   track.onended=()=>{ if(AV.micStream&&AV.micStream.getAudioTracks()[0]===track){ AV.micStream=null; AV.micWanted=false; updateMicBtn(); reportMedia(); syncLocalTile(); } };
   applyMicState();
   for(const [id,pc] of AV.peers) publishTrack(id,pc,track);
@@ -2132,10 +2273,12 @@ async function toggleCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('مرورگرت دوربین را پشتیبانی نمی‌کند؛ با کروم یا مرورگر به‌روز وارد شو.'); return; }
   AV.camBusy=true; $('camBtn').textContent='📷 در حال باز کردن دوربین…';
   try{
+    avLog('getUserMedia video start');
     // ONLY video is requested here — the microphone is never touched by this button.
     AV.camStream=await navigator.mediaDevices.getUserMedia({
       audio:false, video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:20}}});
   }catch(err){
+    avLog('getUserMedia video error',err&&err.name);
     AV.camStream=null; updateCamBtn();
     toast(err&&err.name==='NotFoundError'?'دوربینی روی این دستگاه پیدا نشد.'
       :'اجازه دوربین داده نشد. روی علامت قفل کنار نشانی سایت بزن، اجازه دوربین را فعال کن و دوباره دکمه «📷 تصویر» را بزن.');
@@ -2157,13 +2300,25 @@ function transceiverFor(id,kind){
   return pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind===kind)||null;
 }
 function publishTrack(id,pc,track){
-  if(AV.peers.get(id)!==pc) return; // stale peer: never publish onto it
+  if(AV.peers.get(id)!==pc){ avLog('publishTrack stale peer',id,track.kind); return; }
   const tr=transceiverFor(id,track.kind);
+  avLog('publishTrack',id,track.kind,'transceiver',!!tr,
+    tr&&{direction:tr.direction,currentDirection:tr.currentDirection,signalingState:pc.signalingState});
   if(tr){ try{ if(tr.direction!=='sendrecv') tr.direction='sendrecv'; }catch(_){}
-    tr.sender.replaceTrack(track).catch(()=>{}); return; } // negotiated m-line: no renegotiation needed
+    tr.sender.replaceTrack(track).then(()=>{
+      avLog('replaceTrack ok',id,track.kind,{direction:tr.direction,currentDirection:tr.currentDirection});
+      // A negotiated sendrecv m-line needs no renegotiation; if the answer
+      // left this side unable to send, renegotiate so the track really flows.
+      if(tr.currentDirection&&tr.currentDirection!=='sendrecv'&&tr.currentDirection!=='sendonly'){
+        avLog('renegotiation needed after replaceTrack',id,track.kind,tr.currentDirection);
+        makeOffer(id);
+      }
+    }).catch(e=>avLog('replaceTrack error',id,track.kind,e&&e.name));
+    return; }
   const sender=pc.addTrack(track,new MediaStream([track]));
   const rec=AV.transceivers.get(id)||{}; rec[track.kind]=pc.getTransceivers().find(x=>x.sender===sender)||rec[track.kind];
   AV.transceivers.set(id,rec);
+  avLog('addTrack + renegotiation offer',id,track.kind);
   makeOffer(id);
 }
 function reportMedia(){
@@ -2201,40 +2356,52 @@ function syncPublish(){
 function tryPlay(v){
   if(!v||!v.srcObject) return;
   const pr=v.play();
-  if(pr&&pr.catch) pr.catch(()=>{ if(!v.muted) $('soundUnlockBtn').classList.remove('hidden'); });
+  if(pr&&pr.then) pr.then(()=>avLog('play ok',v.tagName,{paused:v.paused,muted:v.muted,
+    tracks:v.srcObject.getTracks().map(t=>t.kind+':'+(t.muted?'muted':'live'))}))
+    .catch(e=>{ avLog('play blocked',v.tagName,e&&e.name,{paused:v.paused,muted:v.muted});
+      if(!v.muted) $('soundUnlockBtn').classList.remove('hidden'); });
 }
 function unlockAudio(){
   let any=false;
-  document.querySelectorAll('#videos .tile video').forEach(v=>{
-    if(v.closest('.tile').id==='tile-'+S.meId) return;
-    if(!v.muted){ any=true; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  document.querySelectorAll('#videos .tile audio').forEach(v=>{
+    if(v.closest('.tile').id==='tile-'+S.meId) return; // never play own voice
+    if(!v.muted){ any=true; tryPlay(v); }
   });
   // Hide the button on a user gesture; if playback is still blocked it reappears via tryPlay.
   $('soundUnlockBtn').classList.add('hidden');
   return any;
 }
 document.addEventListener('pointerdown',()=>{ unlockAudio(); },{passive:true});
-function addTile(id,name,stream,muted){
+function addTile(id,name,stream,muted,audioStream){
   let tile=document.getElementById('tile-'+id);
   if(!tile){
     tile=document.createElement('div'); tile.className='tile'; tile.id='tile-'+id;
-    tile.innerHTML='<video autoplay playsinline '+(muted?'muted':'')+'></video><span class="nm"></span><span class="mic"></span>';
+    // Video is ALWAYS muted; remote voice plays only via the separate
+    // <audio> element, so a muted (frameless) video track can never stall
+    // audio playback on mobile browsers, and sound never plays twice.
+    tile.innerHTML='<video autoplay playsinline muted></video><audio autoplay playsinline></audio><span class="nm"></span><span class="mic"></span>';
     $('videos').appendChild(tile);
   }
   tile.querySelector('.nm').textContent=name;
   const v=tile.querySelector('video');
-  v.muted=!!muted; v.volume=1;
+  v.muted=true; v.volume=0;
   if(stream&&v.srcObject!==stream) v.srcObject=stream;
   tryPlay(v);
+  const a=tile.querySelector('audio');
+  if(id===S.meId){ a.muted=true; a.srcObject=null; } // never play own voice
+  else{
+    a.muted=!!muted; a.volume=1;
+    if(audioStream&&a.srcObject!==audioStream) a.srcObject=audioStream;
+    if(!a.muted) tryPlay(a);
+  }
   return tile;
 }
 function syncLocalTile(){
-  const tracks=[];
-  if(micLive()) tracks.push(micTrack());
+  const tracks=[]; // video only: own microphone is never played back
   const v=screenTrack()||camTrack();
   if(v&&v.readyState==='live') tracks.push(v);
   const tile=document.getElementById('tile-'+S.meId);
-  if(!tracks.length){ if(tile) tile.remove(); return; }
+  if(!tracks.length&&!micLive()){ if(tile) tile.remove(); return; }
   const t=addTile(S.meId,S.name+' (تو)',new MediaStream(tracks),true);
   t.classList.toggle('teacher-tile',isTeacher());
   t.classList.toggle('screen-tile',!!screenTrack());
@@ -2258,12 +2425,14 @@ function syncTiles(){
     if(!tile) continue;
     if(p.id!==S.meId) tile.querySelector('.mic').textContent=p.micOn?'🎙':'🔇';
     tile.classList.toggle('teacher-tile',p.role==='teacher');
-    const v=tile.querySelector('video');
+    const v=tile.querySelector('video'); v.muted=true; // sound only via <audio>
+    const a=tile.querySelector('audio');
     // Receiver-side mute: never play a student the teacher has not allowed
     // (a presenter student may speak even without micAllowed).
     const muted=p.id===S.meId||(p.role==='student'&&!p.micAllowed&&S.presenterId!==p.id);
-    if(v.muted!==muted) v.muted=muted;
-    if(!muted) tryPlay(v); // autoplay may have been blocked earlier: retry on every sync
+    if(a){ if(a.muted!==muted) a.muted=muted;
+      if(p.id===S.meId) a.srcObject=null;
+      else if(!muted) tryPlay(a); } // autoplay may have been blocked: retry on every sync
   }
 }
 // ---- peer connections (perfect negotiation) ----
@@ -2272,12 +2441,13 @@ function peerConn(id){
   if(pc&&pc.connectionState!=='closed') return pc;
   pc=new RTCPeerConnection(ICE);
   AV.peers.set(id,pc);
-  AV.remoteStreams.delete(id); // fresh stream per peer generation: no stale tracks
+  AV.remoteStreams.delete(id); AV.remoteAudioStreams.delete(id); // fresh streams per peer generation
   // Always negotiate audio + video m-lines, even receive-only. Keep the exact
   // transceiver objects so replaceTrack can never land on the wrong m-line.
   const a=micTrack(), v=screenTrack()||camTrack();
   const rec={};
-  if(a){ const snd=pc.addTrack(a,new MediaStream([a])); rec.audio=pc.getTransceivers().find(x=>x.sender===snd); }
+  if(a){ const snd=pc.addTrack(a,new MediaStream([a])); rec.audio=pc.getTransceivers().find(x=>x.sender===snd);
+    avLog('peerConn local audio track added',id,{readyState:a.readyState,enabled:a.enabled}); }
   else rec.audio=pc.addTransceiver('audio',{direction:'sendrecv'});
   if(v){ const snd=pc.addTrack(v,new MediaStream([v])); rec.video=pc.getTransceivers().find(x=>x.sender===snd); }
   else rec.video=pc.addTransceiver('video',{direction:'sendrecv'});
@@ -2286,21 +2456,28 @@ function peerConn(id){
   pc.onicecandidate=e=>{ if(isCurrent()&&e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); };
   pc.ontrack=e=>{
     if(!isCurrent()) return; // event from a replaced peer: ignore, it caused swapped audio/video
-    let stream=AV.remoteStreams.get(id);
-    if(!stream){ stream=new MediaStream(); AV.remoteStreams.set(id,stream); }
+    avLog('ontrack',id,e.track.kind,{muted:e.track.muted,readyState:e.track.readyState});
+    // Audio and video go to SEPARATE streams/elements: a frameless muted
+    // video track in the same <video> element stalled audio-only playback.
+    const store=e.track.kind==='audio'?AV.remoteAudioStreams:AV.remoteStreams;
+    let stream=store.get(id);
+    if(!stream){ stream=new MediaStream(); store.set(id,stream); }
     // Exactly one track per kind, keyed to THIS participant id. Never merge
     // e.streams (sender-side stream ids are not participant identity).
     for(const t of stream.getTracks()) if(t.kind===e.track.kind&&t!==e.track) stream.removeTrack(t);
     if(!stream.getTracks().includes(e.track)) stream.addTrack(e.track);
     try{ e.track.enabled=true; }catch(_){}
+    e.track.onmute=()=>avLog('track mute',id,e.track.kind);
+    e.track.onunmute=()=>{ avLog('track unmute',id,e.track.kind); syncTiles(); };
     e.track.onended=()=>{ if(isCurrent()&&stream.getTracks().includes(e.track)) stream.removeTrack(e.track); };
     const p=S.participants.find(x=>x.id===id);
-    const tile=addTile(id,p?p.name:'دانش‌آموز',stream,false);
+    const recvMuted=!!(p&&p.role==='student'&&!p.micAllowed&&S.presenterId!==p.id);
+    const tile=addTile(id,p?p.name:'دانش‌آموز',AV.remoteStreams.get(id)||null,recvMuted,AV.remoteAudioStreams.get(id)||null);
     tile.dataset.participantId=id;
     if(p&&p.role==='teacher') tile.classList.add('teacher-tile');
     syncTiles();
   };
-  pc.onnegotiationneeded=()=>{ if(isCurrent()) makeOffer(id); };
+  pc.onnegotiationneeded=()=>{ avLog('negotiationneeded',id,pc.signalingState); if(isCurrent()) makeOffer(id); };
   pc.onconnectionstatechange=()=>{
     if(!isCurrent()) return;
     if(pc.connectionState==='connected'){ AV.failToasted.delete(id); syncTiles(); }
@@ -2323,6 +2500,8 @@ function restartPeer(id,pc){
     toast('صدا در حال وصل‌شدن دوباره است؛ اگر وصل نشد اینترنت را عوض کن (وای‌فای/داده) و صفحه را تازه کن.');
   }
 }
+const sdpAudioDir=sdp=>{ try{ const sec=String(sdp&&sdp.sdp||'').split(/\r?\nm=/).find(x=>x.startsWith('audio'));
+  const m=sec&&sec.match(/a=(sendrecv|sendonly|recvonly|inactive)/); return m?m[1]:'none'; }catch(_){ return '?'; } };
 async function makeOffer(id){
   if(!AV.joined||AV.makingOffer.has(id)) return;
   const pc=peerConn(id);
@@ -2331,8 +2510,9 @@ async function makeOffer(id){
     const offer=await pc.createOffer();
     if(pc.signalingState!=='stable') return; // collision: perfect negotiation resolves it
     await pc.setLocalDescription(offer);
+    avLog('offer sent',id,{signalingState:pc.signalingState,audioDir:sdpAudioDir(pc.localDescription)});
     send({type:'signal',to:id,data:{sdp:pc.localDescription}});
-  }catch(_){}finally{ AV.makingOffer.delete(id); }
+  }catch(e){ avLog('makeOffer error',id,e&&e.name); }finally{ AV.makingOffer.delete(id); }
 }
 function rebuildPeer(id,oldPc){
   if(oldPc&&AV.peers.get(id)!==oldPc) return;
@@ -2376,6 +2556,7 @@ async function onSignal(from,data){
     if(data.hello){ if(S.meId<from) makeOffer(from); return; }
     if(data.restart){ restartPeer(from,pc); return; }
     if(data.sdp){
+      avLog('signal sdp',from,data.sdp.type,{signalingState:pc.signalingState,audioDir:sdpAudioDir(data.sdp)});
       if(data.sdp.type==='offer'){
         const ready=!AV.makingOffer.has(from)&&pc.signalingState==='stable';
         if(!ready&&!polite){ AV.ignoreOffer.add(from); return; }
@@ -2385,10 +2566,14 @@ async function onSignal(from,data){
         await flushIceQueue(from,pc);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
+        avLog('answer sent',from,{signalingState:pc.signalingState,audioDir:sdpAudioDir(pc.localDescription),
+          audioCurrentDirection:(transceiverFor(from,'audio')||{}).currentDirection});
         send({type:'signal',to:from,data:{sdp:pc.localDescription}});
       }else if(data.sdp.type==='answer'){
         if(pc.signalingState==='have-local-offer'){
           await pc.setRemoteDescription(data.sdp);
+          avLog('answer applied',from,{signalingState:pc.signalingState,
+            audioCurrentDirection:(transceiverFor(from,'audio')||{}).currentDirection});
           await flushIceQueue(from,pc);
         }
       }
@@ -2400,7 +2585,7 @@ async function onSignal(from,data){
         AV.iceQueues.get(from).push(data.candidate);
       }else await pc.addIceCandidate(data.candidate).catch(()=>{});
     }
-  }catch(_){}
+  }catch(e){ avLog('onSignal error',from,e&&e.name); }
 }
 // Watchdog: a lost offer/hello/candidate must not leave voice stuck forever.
 setInterval(()=>{
@@ -2429,7 +2614,7 @@ function closePeer(id){
   const pc=AV.peers.get(id);
   AV.iceQueues.delete(id); AV.makingOffer.delete(id); AV.ignoreOffer.delete(id);
   AV.transceivers.delete(id);
-  AV.restartAt.delete(id); AV.remoteStreams.delete(id);
+  AV.restartAt.delete(id); AV.remoteStreams.delete(id); AV.remoteAudioStreams.delete(id);
   if(pc){ try{pc.close();}catch(_){} AV.peers.delete(id); }
   const tile=document.getElementById('tile-'+id); if(tile) tile.remove();
 }
