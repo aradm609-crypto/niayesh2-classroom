@@ -11,7 +11,9 @@ const net = require('net');
 
 const PORT = process.env.PORT || 3000;
 const MAX_PARTICIPANTS = 60;
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MB per file (frontend, backend and in-memory storage agree)
+const MAX_BOOK_BYTES = 100 * 1024 * 1024; // 100 MB per PDF book (frontend/backend/storage agree)
+const MAX_BOOK_TOTAL_BYTES = 200 * 1024 * 1024; // global in-memory guard: Render free has ~512MB RAM total
 const MAX_BOARD_OPS_PER_PAGE = 6000;
 const MAX_CHAT = 500;
 
@@ -36,7 +38,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 // Shareable student join link: /class/123456 (contains ONLY the class code, never teacher token/PIN)
 app.get('/class/:code', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES + 1, files: 1 } }); // +1 so exactly 20MB passes; checked below
 
 /** code -> class object */
 const classes = new Map();
@@ -177,6 +179,7 @@ function snapshot(cls, viewer) {
     chat: boardOnlyStudent ? [] : cls.chat.filter(m=>!m.private || (viewer&&viewer.role==='teacher') || (viewer&&m.from===viewer.id)).slice(-50),
     pinnedChat: boardOnlyStudent ? null : (cls.pinnedChat || null),
     files: boardOnlyStudent ? [] : cls.files.map(f => ({ id: f.id, name: f.name, size: f.size, mime: f.mime, by: f.by, at: f.at })),
+    books: boardOnlyStudent ? [] : (cls.books||[]).map(b => ({ id: b.id, name: b.name, size: b.size, by: b.by, at: b.at })),
     poll: boardOnlyStudent ? null : (cls.poll ? {
       id: cls.poll.id, question: cls.poll.question, options: cls.poll.options,
       open: cls.poll.open,
@@ -423,7 +426,7 @@ app.get('/api/classes/:code/state', (req, res) => {
 });
 
 const FILE_TYPES = { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg',
-  gif:'image/gif', webp:'image/webp', txt:'text/plain', doc:'application/msword',
+  gif:'image/gif', webp:'image/webp', heic:'image/heic', heif:'image/heif', txt:'text/plain', doc:'application/msword',
   docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ppt:'application/vnd.ms-powerpoint',
   pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -441,13 +444,20 @@ function fileAuth(req,res,next){
 app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
   upload.single('file')(req,res,err=>{
     if (err) return res.status(400).json({ error: err.code==='LIMIT_FILE_SIZE'
-      ? 'حجم فایل بیشتر از ۱۰ مگابایت است.' : 'بارگذاری فایل ناموفق بود.' });
+      ? 'حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.'
+      : 'بارگذاری فایل ناموفق بود؛ دوباره تلاش کن.' });
     next();
   });
 }, (req, res) => {
   const cls = req.cls, me = req.me;
   if (!req.file) return res.status(400).json({ error: 'فایلی انتخاب نشده است.' });
-  const ext = (req.file.originalname.trim().split('.').pop()||'').toLowerCase().trim();
+  let ext = (req.file.originalname.trim().split('.').pop()||'').toLowerCase().trim();
+  if (!FILE_TYPES[ext]) { // some phone pickers send no extension (e.g. HEIC): fall back to MIME
+    const byMime = Object.keys(FILE_TYPES).find(k => FILE_TYPES[k] === req.file.mimetype);
+    if (byMime) ext = byMime;
+  }
+  if (!req.file.size) return res.status(400).json({ error:'این فایل خالی است؛ یک فایل دیگر انتخاب کن.' });
+  if (req.file.size > MAX_FILE_BYTES) return res.status(400).json({ error:'حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.' });
   if (!FILE_TYPES[ext]) return res.status(400).json({ error:'این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.' });
   const total = cls.files.reduce((a,f)=>a+f.size,0);
   if (total + req.file.size > 30*1024*1024) return res.status(400).json({ error:'مجموع فایل‌های کلاس به سقف ۳۰ مگابایت رسیده است.' });
@@ -481,6 +491,67 @@ app.get('/api/classes/:code/files/:id', (req, res) => {
   const inlineOk = req.query.inline === '1' && (f.mime.startsWith('image/') || f.mime === 'application/pdf');
   res.setHeader('Content-Disposition', `${inlineOk ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`);
   res.send(f.buffer);
+});
+
+
+// ---- PDF books: teacher uploads (<=100MB), class members view/download ----
+// Stored in RAM like files: restart/sleep on Render free clears them, and the
+// global cap below protects the ~512MB instance from OOM.
+const bookUpload = multer({ storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BOOK_BYTES + 1, files: 1 } }); // +1 so exactly 100MB passes; checked below
+let bookUploadBusy = false; // one at a time: a 100MB buffer already peaks RAM
+const booksOf = cls => cls.books || (cls.books = []);
+const publicBooks = cls => booksOf(cls).map(b => ({ id: b.id, name: b.name, size: b.size, by: b.by, at: b.at }));
+app.post('/api/classes/:code/books', fileAuth, (req, res, next) => {
+  if (bookUploadBusy) return res.status(429).json({ error:'یک کتاب دیگر در حال بارگذاری است؛ کمی صبر کن و دوباره تلاش کن.' });
+  bookUploadBusy = true;
+  bookUpload.single('file')(req, res, err => {
+    bookUploadBusy = false;
+    if (err) return res.status(400).json({ error: err.code==='LIMIT_FILE_SIZE'
+      ? 'حجم کتاب بیشتر از ۱۰۰ مگابایت است؛ فایل کوچک‌تری انتخاب کن.'
+      : 'بارگذاری کتاب ناموفق بود؛ دوباره تلاش کن.' });
+    next();
+  });
+}, (req, res) => {
+  const cls = req.cls, me = req.me;
+  if (!req.file) return res.status(400).json({ error:'کتابی انتخاب نشده است؛ یک فایل PDF انتخاب کن.' });
+  if (!req.file.size) return res.status(400).json({ error:'این فایل خالی است؛ یک PDF دیگر انتخاب کن.' });
+  if (req.file.size > MAX_BOOK_BYTES) return res.status(400).json({ error:'حجم کتاب بیشتر از ۱۰۰ مگابایت است؛ فایل کوچک‌تری انتخاب کن.' });
+  // Verify it is really a PDF (magic bytes), not just a renamed file.
+  if (req.file.buffer.subarray(0,5).toString('latin1') !== '%PDF-')
+    return res.status(400).json({ error:'این فایل PDF واقعی نیست؛ کتاب را با قالب PDF انتخاب کن.' });
+  let total = 0; for (const c of classes.values()) for (const b of (c.books||[])) total += b.size;
+  if (total + req.file.size > MAX_BOOK_TOTAL_BYTES)
+    return res.status(400).json({ error:'حافظه کتاب‌های سایت پر شده است؛ اول یک کتاب قدیمی را حذف کن.' });
+  const title = clean(req.body && req.body.title, 120)
+    || clean(req.file.originalname.replace(/\.pdf$/i,''), 120) || 'کتاب درسی';
+  const book = { id: uid(), name: title, size: req.file.size, by: me.name, at: now(), buffer: req.file.buffer };
+  booksOf(cls).push(book); touch(cls);
+  broadcast(cls, { type:'books', books: publicBooks(cls) });
+  res.json({ ok:true, book:{ id:book.id, name:book.name, size:book.size } });
+});
+app.get('/api/classes/:code/books/:id', (req, res) => {
+  const cls = getClass(req, res); if (!cls) return;
+  const me = auth(req, cls);
+  if (!me || me.kicked) return res.status(401).json({ error:'دسترسی ندارید؛ اول وارد کلاس شو.' });
+  if (cls.boardOnly && me.role !== 'teacher') return res.status(403).json({ error:'حالت فقط تخته روشن است.' });
+  const b = booksOf(cls).find(x => x.id === req.params.id);
+  if (!b) return res.status(404).json({ error:'کتاب پیدا نشد.' });
+  res.setHeader('Content-Type','application/pdf');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Content-Disposition', `${req.query.inline==='1'?'inline':'attachment'}; filename*=UTF-8''${encodeURIComponent(b.name + '.pdf')}`);
+  res.send(b.buffer);
+});
+app.delete('/api/classes/:code/books/:id', (req, res) => {
+  const cls = getClass(req, res); if (!cls) return;
+  const me = auth(req, cls);
+  if (!me || me.kicked) return res.status(401).json({ error:'دسترسی ندارید.' });
+  if (me.role !== 'teacher') return res.status(403).json({ error:'فقط معلم می‌تواند کتاب را حذف کند.' });
+  const i = booksOf(cls).findIndex(x => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error:'کتاب پیدا نشد.' });
+  booksOf(cls).splice(i,1); touch(cls);
+  broadcast(cls, { type:'books', books: publicBooks(cls) });
+  res.json({ ok:true });
 });
 
 // One-time, 30-second WebSocket ticket so the session token never appears in a URL.
