@@ -426,7 +426,7 @@ app.get('/api/classes/:code/state', (req, res) => {
 });
 
 const FILE_TYPES = { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg',
-  gif:'image/gif', webp:'image/webp', heic:'image/heic', heif:'image/heif', txt:'text/plain', doc:'application/msword',
+  gif:'image/gif', webp:'image/webp', heic:'image/heic', heif:'image/heif', jfif:'image/jpeg', bmp:'image/bmp', avif:'image/avif', txt:'text/plain', doc:'application/msword',
   docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ppt:'application/vnd.ms-powerpoint',
   pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -438,7 +438,7 @@ function fileAuth(req,res,next){
   const me = auth(req,cls);
   if (!me || me.kicked) return res.status(401).json({ error:'دسترسی ندارید.' });
   if (me.role !== 'teacher') return res.status(403).json({ error:'فقط معلم می‌تواند فایل بگذارد.' });
-  if (rateLimited(clientIp(req),'upload',20,10*60e3)) return res.status(429).json({ error:'بارگذاری بیش از حد؛ کمی صبر کنید.' });
+  if (rateLimited(me.id,'upload',60,10*60e3)) return res.status(429).json({ error:'بارگذاری بیش از حد؛ کمی صبر کنید.' });
   req.cls=cls; req.me=me; next();
 }
 app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
@@ -451,10 +451,20 @@ app.post('/api/classes/:code/files', fileAuth, (req,res,next)=>{
 }, (req, res) => {
   const cls = req.cls, me = req.me;
   if (!req.file) return res.status(400).json({ error: 'فایلی انتخاب نشده است.' });
-  let ext = (req.file.originalname.trim().split('.').pop()||'').toLowerCase().trim();
-  if (!FILE_TYPES[ext]) { // some phone pickers send no extension (e.g. HEIC): fall back to MIME
-    const byMime = Object.keys(FILE_TYPES).find(k => FILE_TYPES[k] === req.file.mimetype);
-    if (byMime) ext = byMime;
+  const rawName = req.file.originalname.trim();
+  let ext = (rawName.includes('.') ? rawName.split('.').pop() : '').toLowerCase().trim();
+  if (!FILE_TYPES[ext]) { // phone pickers may send no/wrong extension or MIME: sniff magic bytes
+    const b = req.file.buffer;
+    const sniff = b.length>=3 && b[0]===0xff && b[1]===0xd8 && b[2]===0xff ? 'jpg'
+      : b.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) ? 'png'
+      : b.subarray(0,4).toString('latin1') === 'GIF8' ? 'gif'
+      : b.subarray(0,4).toString('latin1') === 'RIFF' && b.subarray(8,12).toString('latin1') === 'WEBP' ? 'webp'
+      : b.subarray(4,12).toString('latin1').startsWith('ftypheic') || b.subarray(4,12).toString('latin1').startsWith('ftypheix') ? 'heic'
+      : b.subarray(4,12).toString('latin1').startsWith('ftypmif1') || b.subarray(4,12).toString('latin1').startsWith('ftypheif') ? 'heif'
+      : b.subarray(0,5).toString('latin1') === '%PDF-' ? 'pdf' : null;
+    if (sniff) ext = sniff;
+    else { const byMime = Object.keys(FILE_TYPES).find(k => FILE_TYPES[k] === req.file.mimetype);
+      if (byMime) ext = byMime; }
   }
   if (!req.file.size) return res.status(400).json({ error:'این فایل خالی است؛ یک فایل دیگر انتخاب کن.' });
   if (req.file.size > MAX_FILE_BYTES) return res.status(400).json({ error:'حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.' });
@@ -493,6 +503,23 @@ app.get('/api/classes/:code/files/:id', (req, res) => {
   res.send(f.buffer);
 });
 
+
+app.delete('/api/classes/:code/files/:id', (req, res) => {
+  const cls = getClass(req, res); if (!cls) return;
+  const me = auth(req, cls);
+  if (!me || me.kicked) return res.status(401).json({ error: 'دسترسی ندارید.' });
+  if (me.role !== 'teacher') return res.status(403).json({ error: 'فقط معلم می‌تواند فایل حذف کند.' });
+  const i = cls.files.findIndex(x => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'فایل پیدا نشد.' });
+  const [removed] = cls.files.splice(i, 1);
+  if (cls.presentedFileId === removed.id) {
+    cls.presentedFileId = null;
+    broadcast(cls, { type: 'present-file', fileId: null, file: null });
+  }
+  touch(cls);
+  broadcast(cls, { type: 'files', files: snapshot(cls).files });
+  res.json({ ok: true });
+});
 
 // ---- PDF books: teacher uploads (<=100MB), class members view/download ----
 // Stored in RAM like files: restart/sleep on Render free clears them, and the
