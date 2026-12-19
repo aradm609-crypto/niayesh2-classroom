@@ -173,6 +173,8 @@ function snapshot(cls, viewer) {
     ended: cls.ended, teacherAway: cls.teacherAway, createdAt: cls.createdAt, sessionActive: !!cls.sessionActive,
     settings: settingsOf(cls),
     presenterId: cls.presenterId, presentedFileId: cls.presentedFileId,
+    presentedBookId: boardOnlyStudent ? null : (cls.presentedBookId||null), presentedPage: cls.presentedPage||1,
+    annotations: boardOnlyStudent ? {} : (cls.annotations||{}),
     schedule: cls.schedule, entryOpen: !!cls.entryOpen, serverNow: now(),
     participants: boardOnlyStudent ? [...cls.participants.values()].map(p=>({id:p.id,name:p.name,role:p.role,connected:p.connected,hand:false,micAllowed:false,micOn:false,camOn:false,avJoined:false,joinedAt:p.joinedAt,kicked:p.kicked,durationMs:0})) : [...cls.participants.values()].map(publicParticipant),
     board: { pages: cls.boardPages.map((pg,i)=> i===cls.currentPage ? pg : null), currentPage: cls.currentPage },
@@ -310,7 +312,7 @@ app.post('/api/classes', (req, res) => {
     teacherPinHash: hash(teacherPin),
     entryLocked: false, chatLocked: false, chatMode: 'public', boardLocked: true, boardOnly: false, sessionActive: true,
     schedule: { startAt: null, endAt: null }, entryOpen: true,
-    presenterId: null, presentedFileId: null,
+    presenterId: null, presentedFileId: null, presentedBookId: null, presentedPage: 1, annotations: {},
     participants: new Map([[teacher.id, teacher]]), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, lastAttendanceId:null, sessionSeq:1,
     boardPages: [[]], currentPage: 0, chat: [], pinnedChat: null, files: [], poll: null,
   };
@@ -386,7 +388,7 @@ app.post('/api/classes/:code/teacher-join', (req, res) => {
     cls.sessionActive = true; cls.ended = false; cls.teacherAway = false;
     cls.bannedNames = new Set(); cls.bannedDevices = new Set(); cls.boardPoints = 0;
     cls.participants = new Map(); cls.boardPages = [[]]; cls.currentPage = 0;
-    cls.chat = []; cls.pinnedChat = null; cls.files = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null;
+    cls.chat = []; cls.pinnedChat = null; cls.files = []; cls.books = []; cls.poll = null; cls.presenterId = null; cls.presentedFileId = null; cls.presentedBookId = null; cls.presentedPage = 1; cls.annotations = {};
     cls.entryLocked = false; cls.chatLocked = false; cls.chatMode = 'public'; cls.boardLocked = true; cls.boardOnly = false;
     // A schedule left over from a previous day must not auto-end the fresh session:
     // drop a past end time (and a wholly past window); keep a future start time.
@@ -680,7 +682,7 @@ wss.on('connection', (ws, req) => {
     if (tokenExpired(me)) { revokeToken(me); try{ws.close(4001,'token expired');}catch(_){} return; }
     if (cls.ended || me.kicked) return; // no signaling or anything after end/kick
     if (wsRate('all',1500)) return;
-    const limits = { chat:20, 'board-op':700, signal:300, hand:30, 'poll-vote':30 };
+    const limits = { chat:20, 'board-op':700, 'anno-op':900, signal:300, hand:30, 'poll-vote':30 };
     if (limits[m.type] && wsRate(m.type, limits[m.type])) return;
 
     switch (m.type) {
@@ -912,7 +914,7 @@ wss.on('connection', (ws, req) => {
           cls.boardOnly = m.boardOnly;
           if (cls.boardOnly) {
             // Voice is in Shad: kill site AV for everyone, students become view-only.
-            cls.presenterId = null; cls.presentedFileId = null;
+            cls.presenterId = null; cls.presentedFileId = null; cls.presentedBookId = null;
             for (const p of cls.participants.values()) { p.avJoined=false; p.micOn=false; p.camOn=false; p.hand=false; }
             broadcast(cls, { type: 'presenter', presenterId: null });
             broadcast(cls, { type: 'av-leave', id: 'all' });
@@ -934,8 +936,59 @@ wss.on('connection', (ws, req) => {
         if (!isTeacher() || cls.boardOnly) return;
         const f = m.fileId ? cls.files.find(x => x.id === m.fileId) : null;
         cls.presentedFileId = f ? f.id : null;
+        if (f) { cls.presentedBookId = null; cls.presentedPage = 1; }
         broadcast(cls, { type: 'present-file', fileId: cls.presentedFileId,
           file: f ? { id: f.id, name: f.name, size: f.size, mime: f.mime, by: f.by, at: f.at } : null });
+        break;
+      }
+      case 'present-book': {
+        if (!isTeacher() || cls.boardOnly) return;
+        const bk = m.bookId ? booksOf(cls).find(x => x.id === m.bookId) : null;
+        cls.presentedBookId = bk ? bk.id : null;
+        if (bk) { cls.presentedFileId = null; cls.presentedPage = Math.max(1, Math.min(2000, m.page|0 || 1)); }
+        broadcast(cls, { type: 'present-book', bookId: cls.presentedBookId, page: cls.presentedPage||1,
+          book: bk ? { id: bk.id, name: bk.name, size: bk.size, by: bk.by, at: bk.at } : null });
+        break;
+      }
+      case 'present-page': {
+        if (!isTeacher() || cls.boardOnly) return;
+        if (!cls.presentedBookId && !cls.presentedFileId) return;
+        cls.presentedPage = Math.max(1, Math.min(2000, m.page|0 || 1));
+        broadcast(cls, { type: 'present-page', page: cls.presentedPage });
+        break;
+      }
+      case 'anno-op': case 'anno-clear': case 'anno-undo': {
+        if (!isTeacher() || cls.boardOnly) return; // only teacher annotates
+        const key = typeof m.key === 'string' ? m.key.slice(0, 80) : '';
+        const mm = /^(file|book):([A-Za-z0-9_-]+):(\d{1,4})$/.exec(key);
+        if (!mm) return;
+        const exists = mm[1] === 'file' ? cls.files.some(x => x.id === mm[2]) : booksOf(cls).some(x => x.id === mm[2]);
+        if (!exists) return;
+        if (!cls.annotations) cls.annotations = {};
+        if (m.type === 'anno-clear') {
+          cls.annotations[key] = [];
+          broadcast(cls, { type: 'anno-clear', key });
+          break;
+        }
+        if (m.type === 'anno-undo') {
+          const arr = cls.annotations[key] || [];
+          const last = arr[arr.length - 1];
+          if (last) cls.annotations[key] = arr.filter(o => o.strokeId !== last.strokeId);
+          broadcast(cls, { type: 'anno-sync', key, ops: cls.annotations[key] || [] });
+          break;
+        }
+        const op = m.op; if (!op || typeof op !== 'object' || !Array.isArray(op.points)) return;
+        const num = v => (typeof v === 'number' && isFinite(v)) ? Math.min(1, Math.max(0, v)) : null;
+        const points = op.points.slice(0, 40).map(p => [num(p[0]), num(p[1])]).filter(p => p[0] !== null && p[1] !== null);
+        if (points.length < 1) return;
+        const safe = { strokeId: String(op.strokeId||'').slice(0, 40) || uid(), points,
+          color: /^#[0-9a-fA-F]{6}$/.test(op.color||'') ? op.color : '#dc2626',
+          size: Math.min(0.05, Math.max(0.001, Number(op.size) || 0.006)),
+          alpha: Math.min(1, Math.max(0.15, Number(op.alpha) || 1)) };
+        const arr = cls.annotations[key] || (cls.annotations[key] = []);
+        if (arr.length >= 4000) return;
+        arr.push(safe);
+        broadcast(cls, { type: 'anno-op', key, op: safe }, me.id);
         break;
       }
       case 'set-schedule': {
@@ -1024,7 +1077,7 @@ function seedGradeClasses(){
       teacherPinHash: hash(derivePin(slug)),
       entryLocked: false, chatLocked: false, chatMode: 'public', boardLocked: true, boardOnly: false,
       schedule: { startAt: null, endAt: null }, entryOpen: false,
-      presenterId: null, presentedFileId: null,
+      presenterId: null, presentedFileId: null, presentedBookId: null, presentedPage: 1, annotations: {},
       participants: new Map(), bannedNames:new Set(), bannedDevices:new Set(), boardPoints:0, lastAttendanceCsv:null, lastAttendanceId:null, sessionSeq:1, boardPages: [[]], currentPage: 0, chat: [], pinnedChat: null, files: [], poll: null,
     });
   }
