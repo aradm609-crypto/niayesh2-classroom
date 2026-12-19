@@ -276,6 +276,20 @@ body.board-hidden .tile{flex:1 1 300px;max-width:640px;height:auto;aspect-ratio:
 #filePreview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:#fff}
 #filePreview iframe{width:100%;height:100%;border:none;border-radius:12px;background:#fff}
 #pdfScroll canvas{max-width:100%;height:auto;background:#fff;border-radius:8px}
+/* ارائه روی صحنه جای تخته + حاشیه‌نویسی معلم */
+#presentStage{position:absolute;inset:0;z-index:5;background:#eef3fb;display:flex;flex-direction:column}
+#presentStage.hidden{display:none!important}
+#presentBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 9px;background:#fff;border-bottom:2px solid var(--line)}
+#presentBar b{font-size:14px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#presentBar button{min-height:40px;padding:6px 11px;font-size:13.5px}
+#presentBar .anno-color{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+#presentBar .anno-color.on{box-shadow:0 0 0 3px var(--brand)}
+#presentMedia{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px}
+#presentWrap{position:relative;box-shadow:0 8px 28px rgba(15,35,70,.25);border-radius:10px;overflow:hidden;background:#fff;line-height:0}
+#presentWrap img,#presentWrap canvas.pdf-page{display:block;width:100%;height:100%}
+#annoCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#presentMsg{font-weight:800;color:var(--muted);padding:20px;text-align:center;line-height:1.9}
+body.presenting .board-tool-row,body.presenting .pagebar{display:none!important}
 
 /* نظرسنجی */
 .poll-opt{width:100%;text-align:right;margin:6px 0;position:relative;overflow:hidden;min-height:54px;font-weight:700}
@@ -574,7 +588,31 @@ body.board-only.student #hideBoardBtn{display:none!important}
         <button class="primary" onclick="placeBoardText()">گذاشتن روی تخته</button>
         <button class="close-btn" onclick="document.getElementById('textRow').classList.add('hidden')" aria-label="بستن متن تخته">✖ بستن</button>
       </div>
-      <div id="boardBox"><canvas id="board"></canvas></div>
+      <div id="boardBox"><canvas id="board"></canvas>
+        <div id="presentStage" class="hidden">
+          <div id="presentBar">
+            <b id="presentName">ارائه</b>
+            <span id="presentPageCtl" class="hidden">
+              <button onclick="presentPageStep(1)">▶️ صفحه قبل</button>
+              <span id="presentPageInfo" style="font-weight:800"></span>
+              <button onclick="presentPageStep(-1)">صفحه بعد ◀️</button>
+            </span>
+            <span id="annoTools" class="hidden" style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap">
+              <span style="font-weight:800;font-size:13px">✏️ روی آن بنویس:</span>
+              <button class="anno-color on" data-anno-color="#dc2626" style="background:#dc2626" onclick="setAnnoColor('#dc2626',this)" aria-label="قلم قرمز"></button>
+              <button class="anno-color" data-anno-color="#2563eb" style="background:#2563eb" onclick="setAnnoColor('#2563eb',this)" aria-label="قلم آبی"></button>
+              <button class="anno-color" data-anno-color="#16a34a" style="background:#16a34a" onclick="setAnnoColor('#16a34a',this)" aria-label="قلم سبز"></button>
+              <button class="anno-color" data-anno-color="#17233b" style="background:#17233b" onclick="setAnnoColor('#17233b',this)" aria-label="قلم مشکی"></button>
+              <button id="annoSizeBtn" onclick="cycleAnnoSize()">ضخامت: متوسط</button>
+              <button onclick="annoUndo()">↩️ برگردان</button>
+              <button onclick="annoClear()">🧹 پاک کردن نوشته‌ها</button>
+            </span>
+            <span class="spacer"></span>
+            <button id="stopPresentBtn" class="hidden danger" onclick="stopPresenting()">⏹️ پایان نمایش و برگشت به تخته</button>
+          </div>
+          <div id="presentMedia"><div id="presentMsg">در حال باز کردن…</div></div>
+        </div>
+      </div>
       <div class="scroll-hint">برای دیدن حاضرین و گفتگو پایین بکش ↓</div>
       <div class="pagebar">
         <button onclick="changePage(-1)">➡️ صفحه قبل</button>
@@ -711,7 +749,7 @@ const faNum = n => Number(n).toLocaleString('fa-IR');
 const faDigits = v => String(v).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 let S = { code:null, token:null, meId:null, role:null, name:null, title:'', ws:null,
   participants:[], board:{pages:[[]],currentPage:0}, chat:[], pinnedChat:null, files:[], books:[], poll:null,
-  settings:{entryLocked:false,chatLocked:false,chatMode:'public',boardLocked:true,boardOnly:false}, presenterId:null, presentedFileId:null,
+  settings:{entryLocked:false,chatLocked:false,chatMode:'public',boardLocked:true,boardOnly:false}, presenterId:null, presentedFileId:null, presentedBookId:null, presentedPage:1, annotations:{},
   schedule:{startAt:null,endAt:null}, entryOpen:false,
   ended:false, teacherAway:false, hand:false, startedAt:Date.now(), reconnectMs:1000, intentionalClose:false };
 const isTeacher = () => S.role==='teacher';
@@ -1050,7 +1088,7 @@ async function connectWS(){
   };
   ws.onerror=()=>{ try{ws.close();}catch(_){} };
 }
-const SEND_QUEUE=[]; const QUEUE_TYPES=new Set(['poll-vote','hand','settings','poll-create','poll-close','make-presenter','present-file','set-schedule','start-now','mute-all','allow-mic','kick','end-session','board-op','board-undo','board-redo','board-clear','board-page','av-join']);
+const SEND_QUEUE=[]; const QUEUE_TYPES=new Set(['poll-vote','hand','settings','poll-create','poll-close','make-presenter','present-file','present-book','present-page','anno-clear','anno-undo','set-schedule','start-now','mute-all','allow-mic','kick','end-session','board-op','board-undo','board-redo','board-clear','board-page','av-join']);
 let pendingChat=null, pendingPrivate=false, lastOfflineToast=0;
 function flushSendQueue(){ while(SEND_QUEUE.length && S.ws && S.ws.readyState===1){
   try{ S.ws.send(JSON.stringify(SEND_QUEUE.shift())); }catch(_){ break; } } }
@@ -1093,12 +1131,18 @@ function onMsg(m){
     case 'schedule': S.schedule=m.schedule; S.entryOpen=m.entryOpen; renderSchedule(); break;
     case 'presenter': S.presenterId=m.presenterId; renderPeople(); updateBoardTouch(); syncPublish(); syncClearBoardBtn();
       toast(S.presenterId===S.meId?'تو ارائه‌دهنده شدی؛ می‌توانی روی تخته بنویسی.':'ارائه‌دهنده تغییر کرد.'); break;
-    case 'present-file': S.presentedFileId=m.fileId;
+    case 'present-file': S.presentedFileId=m.fileId; if(m.fileId){ S.presentedBookId=null; S.presentedPage=1; }
       if(m.file && !S.files.find(f=>f.id===m.file.id)) S.files.push(m.file);
-      renderFiles();
-      if(m.fileId && !isTeacher()) showFilePreview(S.files.find(f=>f.id===m.fileId));
-      if(!m.fileId && previewFileId && !isTeacher()) closeFilePreview();
+      renderFiles(); syncPresentStage();
       break;
+    case 'present-book': S.presentedBookId=m.bookId; S.presentedPage=m.page||1; if(m.bookId) S.presentedFileId=null;
+      if(m.book && !(S.books||[]).find(b=>b.id===m.book.id)) S.books.push(m.book);
+      renderFiles(); syncPresentStage();
+      break;
+    case 'present-page': S.presentedPage=m.page||1; syncPresentStage(); break;
+    case 'anno-op': { (S.annotations[m.key]=S.annotations[m.key]||[]).push(m.op); drawAnnoOp(m.key,m.op); break; }
+    case 'anno-clear': S.annotations[m.key]=[]; if(annoKey===m.key) redrawAnno(); break;
+    case 'anno-sync': S.annotations[m.key]=m.ops||[]; if(annoKey===m.key) redrawAnno(); break;
     case 'files': S.files=m.files; renderFiles(); break;
     case 'books': S.books=m.books||[]; renderFiles(); break;
     case 'poll': S.poll=m.poll; renderPoll(); break;
@@ -1123,14 +1167,14 @@ function onMsg(m){
 function applyState(st){
   S.title=st.title; S.participants=st.participants; S.board=st.board; S.chat=st.chat; S.pinnedChat=st.pinnedChat||null;
   S.files=st.files; S.books=st.books||[]; S.poll=st.poll; S.settings=st.settings; S.presenterId=st.presenterId;
-  S.presentedFileId=st.presentedFileId; S.ended=st.ended; S.teacherAway=st.teacherAway;
+  S.presentedFileId=st.presentedFileId; S.presentedBookId=st.presentedBookId||null; S.presentedPage=st.presentedPage||1; S.annotations=st.annotations||{}; S.ended=st.ended; S.teacherAway=st.teacherAway;
   S.schedule=st.schedule||{startAt:null,endAt:null}; S.entryOpen=st.entryOpen;
   $('roomTitle').textContent=st.title;
   renderPeople(); renderChat(); renderFiles(); renderPoll(); renderSettings(); renderSchedule(); if(boardOnly()) applyBoardOnly(); else connectAvPeers(); syncClearBoardBtn();
   redrawBoard(); pageInfo(); updateBanner(); syncHandBtn();
   if(boardOnly()) send({type:'board-request',all:true});
   else if(!Array.isArray(S.board.pages[S.board.currentPage])) send({type:'board-request',page:S.board.currentPage});
-  if(S.presentedFileId && !isTeacher() && !boardOnly()) showFilePreview(S.files.find(f=>f.id===S.presentedFileId));
+  syncPresentStage();
 }
 function updateBanner(){
   if(S.ended) banner('این جلسه پایان یافته است.');
@@ -1250,6 +1294,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.action==='mute-all') send({type:'mute-all'});
   else if(b.dataset.action==='dl-attendance') downloadAttendance();
   else if(b.dataset.action==='present-file') send({type:'present-file',fileId:S.presentedFileId===id?null:id});
+  else if(b.dataset.action==='present-book') send({type:'present-book',bookId:S.presentedBookId===id?null:id,page:1});
   else if(b.dataset.action==='preview-file') showFilePreview(S.files.find(f=>f.id===id));
   else if(b.dataset.action==='download-file'){ e.preventDefault(); const f=S.files.find(x=>x.id===id); if(f) downloadFile(f); }
   else if(b.dataset.action==='view-book'){ const bk=(S.books||[]).find(x=>x.id===id); if(bk) viewBook(bk); }
@@ -1352,6 +1397,7 @@ function renderFiles(){
       <span>📕 ${esc(bk.name)}</span>
       <span style="color:var(--muted);font-size:12px">${faNum(Math.max(1,Math.round(bk.size/1024/1024)))} مگابایت</span>
       <button data-action="view-book" data-id="${bk.id}">👁️ خواندن کتاب</button>
+      ${isTeacher()?`<button data-action="present-book" data-id="${bk.id}">${S.presentedBookId===bk.id?'توقف نمایش کتاب':'نمایش کتاب به کلاس'}</button>`:''}
       <button data-action="download-book" data-id="${bk.id}">⬇️ دانلود</button>
       ${isTeacher()?`<button data-action="delete-book" data-id="${bk.id}">🗑️ حذف کتاب</button>`:''}
     </div>`).join('') || '<div class="empty-state"><span class="big">📚</span>هنوز کتابی گذاشته نشده است.</div>'}
@@ -1539,6 +1585,128 @@ async function renderPdfPage(){
   if(info) info.textContent='صفحه '+faNum(pdfPageNum)+' از '+faNum(pdfDoc.numPages);
   await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
 }
+
+// ---- ارائه روی صحنه جای تخته + حاشیه‌نویسی زنده معلم روی عکس/کتاب ----
+let annoKey=null, annoColor='#dc2626', annoSize=0.006, annoDrawing=null, presentToken=0, presentPdfDoc=null, presentPdfPages=0, presentSig='';
+const annoKeyFor=(kind,id,page)=>kind+':'+id+':'+(page||1);
+function setAnnoColor(c,btn){ annoColor=c;
+  document.querySelectorAll('#presentBar .anno-color').forEach(b=>b.classList.toggle('on',b===btn)); }
+function cycleAnnoSize(){ const sizes=[[0.003,'نازک'],[0.006,'متوسط'],[0.012,'ضخیم']];
+  const i=sizes.findIndex(s=>s[0]===annoSize); const n=sizes[(i+1)%sizes.length]; annoSize=n[0];
+  $('annoSizeBtn').textContent='ضخامت: '+n[1]; }
+function annoUndo(){ if(annoKey&&isTeacher()) send({type:'anno-undo',key:annoKey}); }
+function annoClear(){ if(annoKey&&isTeacher()&&confirm('همه نوشته‌های روی این صفحه پاک شود؟')) send({type:'anno-clear',key:annoKey}); }
+function stopPresenting(){ if(!isTeacher()) return;
+  if(S.presentedBookId) send({type:'present-book',bookId:null});
+  else if(S.presentedFileId) send({type:'present-file',fileId:null}); }
+function presentPageStep(dir){ // RTL: «صفحه بعد» = +1 ; buttons pass dir accordingly below
+  if(!isTeacher()) return;
+  const next=Math.max(1,Math.min(presentPdfPages||S.presentedPage+1,S.presentedPage-dir));
+  if(next!==S.presentedPage) send({type:'present-page',page:next}); }
+function fitWrap(wrap,mediaW,mediaH){
+  const box=$('presentMedia'); const availW=Math.max(50,box.clientWidth-12), availH=Math.max(50,box.clientHeight-12);
+  const scale=Math.min(availW/mediaW,availH/mediaH);
+  wrap.style.width=Math.floor(mediaW*scale)+'px'; wrap.style.height=Math.floor(mediaH*scale)+'px';
+}
+function attachAnno(wrap,key){
+  annoKey=key;
+  const cv=document.createElement('canvas'); cv.id='annoCanvas';
+  cv.style.cursor=isTeacher()?'crosshair':'default';
+  wrap.appendChild(cv);
+  const resize=()=>{ const r=wrap.getBoundingClientRect(); const dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr)); redrawAnno(); };
+  requestAnimationFrame(resize);
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+  if(!isTeacher()) return; // students only watch
+  const pos=e=>{ const r=cv.getBoundingClientRect();
+    return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]; };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    annoDrawing={strokeId:Date.now().toString(36)+Math.random().toString(36).slice(2,7),last:pos(e)};
+    const op={strokeId:annoDrawing.strokeId,points:[annoDrawing.last,annoDrawing.last],color:annoColor,size:annoSize,alpha:1};
+    (S.annotations[key]=S.annotations[key]||[]).push(op); drawAnnoOp(key,op);
+    send({type:'anno-op',key,op}); });
+  cv.addEventListener('pointermove',e=>{ if(!annoDrawing) return; e.preventDefault();
+    const p=pos(e); const op={strokeId:annoDrawing.strokeId,points:[annoDrawing.last,p],color:annoColor,size:annoSize,alpha:1};
+    annoDrawing.last=p; (S.annotations[key]=S.annotations[key]||[]).push(op); drawAnnoOp(key,op);
+    send({type:'anno-op',key,op}); });
+  const end=()=>{ annoDrawing=null; };
+  cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
+function drawAnnoOp(key,op){
+  if(key!==annoKey) return; const cv=$('annoCanvas'); if(!cv||!cv.width) return;
+  const ctx=cv.getContext('2d'); ctx.save();
+  ctx.strokeStyle=op.color; ctx.globalAlpha=op.alpha==null?1:op.alpha;
+  ctx.lineWidth=Math.max(1,(op.size||0.006)*cv.width); ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); op.points.forEach((p,i)=>{ const x=p[0]*cv.width,y=p[1]*cv.height;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }); ctx.stroke(); ctx.restore();
+}
+function redrawAnno(){ const cv=$('annoCanvas'); if(!cv||!cv.width) return;
+  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  (S.annotations[annoKey]||[]).forEach(op=>drawAnnoOp(annoKey,op)); }
+async function syncPresentStage(){
+  const stage=$('presentStage'); if(!stage) return;
+  const file=S.presentedFileId?S.files.find(f=>f.id===S.presentedFileId):null;
+  const book=S.presentedBookId?(S.books||[]).find(b=>b.id===S.presentedBookId):null;
+  const active=!!(file||book)&&!boardOnly();
+  document.body.classList.toggle('presenting',active);
+  stage.classList.toggle('hidden',!active);
+  if(!active){ annoKey=null; presentSig=''; presentToken++; presentPdfDoc=null; return; }
+  if(boardHidden) setBoardHidden(false);
+  $('presentName').textContent=(book?'📕 ':'📄 ')+(book?book.name:file.name);
+  $('annoTools').classList.toggle('hidden',!isTeacher());
+  $('stopPresentBtn').classList.toggle('hidden',!isTeacher());
+  const token=++presentToken;
+  const media=$('presentMedia');
+  const isPdf=!!book||(file&&((file.mime==='application/pdf')||/\.pdf$/i.test(file.name||'')));
+  const isImg=file&&!isPdf&&previewable(file);
+  $('presentPageCtl').classList.toggle('hidden',!isPdf);
+  document.querySelectorAll('#presentPageCtl button').forEach(b=>b.classList.toggle('hidden',!isTeacher()));
+  const sig=(book?'book:'+book.id:'file:'+file.id)+':'+(S.presentedPage||1);
+  if(sig===presentSig && annoKey){ redrawAnno(); return; }
+  presentSig=sig;
+  try{
+    if(isImg){
+      const blob=await fetchFileBlob(file,true); if(token!==presentToken) return;
+      const url=URL.createObjectURL(blob);
+      media.innerHTML='<div id="presentWrap"><img alt=""></div>';
+      const wrap=$('presentWrap'), img=wrap.querySelector('img');
+      img.onload=()=>{ if(token!==presentToken) return;
+        fitWrap(wrap,img.naturalWidth||4,img.naturalHeight||3);
+        attachAnno(wrap,annoKeyFor('file',file.id,1)); };
+      img.onerror=()=>{ media.innerHTML='<div id="presentMsg">این عکس در مرورگر نمایش داده نمی‌شود.</div>'; };
+      img.src=url;
+    }else if(isPdf){
+      media.innerHTML='<div id="presentMsg">در حال باز کردن…</div>';
+      const [blob,pdfjs]=await Promise.all([book?fetchBookBlob(book):fetchFileBlob(file,true),import('/vendor/pdfjs/pdf.min.mjs')]);
+      if(token!==presentToken) return;
+      pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
+      presentPdfDoc=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;
+      if(token!==presentToken) return;
+      presentPdfPages=presentPdfDoc.numPages;
+      const pageNum=Math.max(1,Math.min(presentPdfPages,S.presentedPage||1));
+      $('presentPageInfo').textContent='صفحه '+faNum(pageNum)+' از '+faNum(presentPdfPages);
+      const page=await presentPdfDoc.getPage(pageNum); if(token!==presentToken) return;
+      const base=page.getViewport({scale:1});
+      const box=$('presentMedia');
+      const scale=Math.min(2.5,Math.max(0.4,Math.min((box.clientWidth-16)/base.width,(box.clientHeight-16)/base.height)));
+      const vp=page.getViewport({scale});
+      media.innerHTML='<div id="presentWrap"><canvas class="pdf-page"></canvas></div>';
+      const wrap=$('presentWrap'), cv=wrap.querySelector('canvas.pdf-page');
+      cv.width=vp.width; cv.height=vp.height;
+      fitWrap(wrap,vp.width,vp.height);
+      await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      if(token!==presentToken) return;
+      attachAnno(wrap,annoKeyFor(book?'book':'file',(book||file).id,pageNum));
+    }else{
+      media.innerHTML='<div id="presentMsg">این فایل برای نمایش روی صحنه مناسب نیست؛ از فهرست فایل‌ها دانلودش کن.</div>';
+      annoKey=null;
+    }
+  }catch(_){ if(token===presentToken) media.innerHTML='<div id="presentMsg">فایل باز نشد؛ دوباره تلاش کن.</div>'; }
+}
+let presentResizeT=null;
+window.addEventListener('resize',()=>{ if(!document.body.classList.contains('presenting')||annoDrawing) return;
+  clearTimeout(presentResizeT); presentResizeT=setTimeout(()=>{ presentSig=''; syncPresentStage(); },450); });
+
 function renderPoll(){
   $('pollForm').classList.toggle('hidden',!isTeacher());
   let body='<div class="empty-state"><span class="big">📊</span>نظرسنجی فعالی نیست.<br>معلم که نظرسنجی بسازد، اینجا رأی می‌دهی.</div>';
