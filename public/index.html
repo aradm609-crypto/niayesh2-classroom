@@ -1328,8 +1328,8 @@ function exportChat(){
 function renderFiles(){
   const up = isTeacher() ? `<div style="margin-bottom:10px">
       <label style="margin:0 0 4px">گذاشتن فایل یا عکس برای بچه‌ها (حداکثر ۲۰ مگابایت)</label>
-      <button type="button" onclick="document.getElementById('imageInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📷 عکس از گالری یا دوربین</button>
-      <button type="button" onclick="document.getElementById('fileInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📄 انتخاب فایل</button>
+      <label for="imageInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📷 عکس از گالری یا دوربین</label>
+      <label for="fileInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📄 انتخاب فایل</label>
       <div id="uploadStatus" class="field-hint" role="status" style="margin-top:6px;font-weight:800"></div>
     </div>` : '';
   $('panelFiles').innerHTML = up + (S.files.map(f=>`
@@ -1345,7 +1345,7 @@ function renderFiles(){
     ${isTeacher()?`<div style="margin:8px 0">
       <label style="margin:0 0 4px">نام کتاب</label>
       <input id="bookTitle" placeholder="مثلاً کتاب ریاضی" maxlength="120">
-      <button type="button" onclick="document.getElementById('bookInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin-top:8px">📕 انتخاب کتاب PDF (حداکثر ۱۰۰ مگابایت)</button>
+      <label for="bookInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin-top:8px">📕 انتخاب کتاب PDF (حداکثر ۱۰۰ مگابایت)</label>
       <div id="bookProgress" class="field-hint" role="status"></div>
     </div>`:''}
     ${(S.books||[]).map(bk=>`<div class="file-row">
@@ -1953,7 +1953,7 @@ function updateMicBtn(){
   b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
 }
 function remoteVolume(){ const t=micTrack();
-  return (t&&t.readyState==='live'&&t.enabled)?0.55:0.9; } // duck while speaking: less feedback/noise
+  return 1; }
 function applyMicState(){
   const t=micTrack();
   if(t) t.enabled=!!(AV.micWanted&&canPublishAudio());
@@ -1979,7 +1979,7 @@ async function toggleMic(){
     avLog('getUserMedia audio start');
     // ONLY audio is requested here — the camera is never touched by this button.
     AV.micStream=await navigator.mediaDevices.getUserMedia({
-      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}, video:false});
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}, video:false});
   }catch(err){
     avLog('getUserMedia audio error',err&&err.name);
     AV.micStream=null; updateMicBtn();
@@ -1989,10 +1989,6 @@ async function toggleMic(){
   }finally{ AV.micBusy=false; }
   AV.micWanted=true;
   const track=micTrack();
-  // Re-assert processing on the live track (some phones ignore it in the
-  // initial request) and log what the device actually applied.
-  try{ await track.applyConstraints({echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}); }catch(_){}
-  avLog('mic settings',track.getSettings&&track.getSettings());
   avLog('getUserMedia audio ok track',track&&{readyState:track.readyState,enabled:track.enabled,muted:track.muted},'peers',AV.peers.size);
   track.onended=()=>{ if(AV.micStream&&AV.micStream.getAudioTracks()[0]===track){ AV.micStream=null; AV.micWanted=false; updateMicBtn(); reportMedia(); syncLocalTile(); } };
   applyMicState();
@@ -2057,9 +2053,6 @@ function publishTrack(id,pc,track){
     tr&&{direction:tr.direction,currentDirection:tr.currentDirection,signalingState:pc.signalingState});
   if(tr){ try{ if(tr.direction!=='sendrecv') tr.direction='sendrecv'; }catch(_){}
     tr.sender.replaceTrack(track).then(()=>{
-      if(track.kind==='audio'){ try{ const prm=tr.sender.getParameters();
-        if(prm.encodings&&prm.encodings[0]){ prm.encodings[0].maxBitrate=32000;
-          tr.sender.setParameters(prm).catch(()=>{}); } }catch(_){} }
       avLog('replaceTrack ok',id,track.kind,{direction:tr.direction,currentDirection:tr.currentDirection});
       // A negotiated sendrecv m-line needs no renegotiation; if the answer
       // left this side unable to send, renegotiate so the track really flows.
