@@ -1409,7 +1409,7 @@ const MIME_EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/we
 async function shrinkImage(file){
   try{
     if(!file.type.startsWith('image/')||file.size<1200*1024||!window.createImageBitmap) return file;
-    const bmp=await createImageBitmap(file);
+    const bmp=await Promise.race([createImageBitmap(file),new Promise((_,rej)=>setTimeout(()=>rej(new Error('shrink timeout')),8000))]);
     const scale=Math.min(1,1920/Math.max(bmp.width,bmp.height));
     if(scale>=1&&file.size<3*1024*1024){ bmp.close&&bmp.close(); return file; }
     const cv=document.createElement('canvas');
@@ -1639,8 +1639,8 @@ function syncHandBtn(){
   $('handBtn').classList.toggle('on',S.hand);
   $('handBtn').textContent=S.hand?'✋ دست را پایین بیاور':'✋ دست بلند کردن';
 }
-function toggleHand(){ S.hand=!S.hand; syncHandBtn();
-  const mine=S.participants.find(p=>p.id===S.meId); if(mine) mine.hand=S.hand; syncHandBtn();
+function toggleHand(){ const mine=S.participants.find(p=>p.id===S.meId);
+  S.hand=!(mine?mine.hand:S.hand); if(mine) mine.hand=S.hand; syncHandBtn();
   send({type:'hand',up:S.hand}); if(S.hand) starBurst(); }
 function leaveRoom(skipConfirm){
   if(isTeacher()){
@@ -1904,13 +1904,25 @@ const micAllowed=()=>isTeacher()||!!(me()&&me().micAllowed);
 const canPublishAudio=()=>isTeacher()||micAllowed()||S.presenterId===S.meId;
 const canPublishVideo=()=>isTeacher()||S.presenterId===S.meId;
 // STUN + free public TURN fallback (OpenRelay) for strict/symmetric NATs.
-const ICE={ iceServers:[
+let ICE={ iceServers:[
   {urls:'stun:stun.l.google.com:19302'},
-  {urls:'stun:stun1.l.google.com:19302'},
-  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
-  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
-  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+  {urls:'stun:stun1.l.google.com:19302'}
 ], iceCandidatePoolSize:4 };
+let iceFetched=false;
+async function fetchIceServers(){
+  if(iceFetched||!S.code||!S.token) return; iceFetched=true;
+  try{
+    const r=await fetch('/api/classes/'+encodeURIComponent(S.code)+'/ice',
+      {method:'POST',headers:{'x-token':S.token}});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&Array.isArray(d.iceServers)&&d.iceServers.length){
+      ICE={iceServers:d.iceServers,iceCandidatePoolSize:4};
+      avLog('ice servers fetched',d.iceServers.length);
+      // Apply to existing peers so relay candidates can still be gathered.
+      for(const pc of AV.peers.values()){ try{pc.setConfiguration(ICE);}catch(_){} }
+    }
+  }catch(_){ iceFetched=false; }
+}
 const micTrack=()=>AV.micStream?AV.micStream.getAudioTracks()[0]||null:null;
 const camTrack=()=>AV.camStream?AV.camStream.getVideoTracks()[0]||null:null;
 const screenTrack=()=>AV.screenStream?AV.screenStream.getVideoTracks()[0]||null:null;
@@ -1921,6 +1933,7 @@ function ensureMesh(){
   if(boardOnly()) return; // no site audio/video in board-only mode
   if(AV.joined) return;
   AV.joined=true;
+  fetchIceServers();
   send({type:'av-join'}); // if WS is not open yet, ws.onopen re-sends it
   connectAvPeers();
 }
@@ -2056,7 +2069,7 @@ function publishTrack(id,pc,track){
       avLog('replaceTrack ok',id,track.kind,{direction:tr.direction,currentDirection:tr.currentDirection});
       // A negotiated sendrecv m-line needs no renegotiation; if the answer
       // left this side unable to send, renegotiate so the track really flows.
-      if(tr.currentDirection&&tr.currentDirection!=='sendrecv'&&tr.currentDirection!=='sendonly'){
+      if(!tr.currentDirection||(tr.currentDirection!=='sendrecv'&&tr.currentDirection!=='sendonly')){
         avLog('renegotiation needed after replaceTrack',id,track.kind,tr.currentDirection);
         makeOffer(id);
       }
@@ -2200,14 +2213,21 @@ function peerConn(id){
   // transceiver objects so replaceTrack can never land on the wrong m-line.
   const a=micTrack(), v=screenTrack()||camTrack();
   const rec={};
-  if(a){ const snd=pc.addTrack(a,new MediaStream([a])); rec.audio=pc.getTransceivers().find(x=>x.sender===snd);
-    avLog('peerConn local audio track added',id,{readyState:a.readyState,enabled:a.enabled}); }
-  else rec.audio=pc.addTransceiver('audio',{direction:'sendrecv'});
-  if(v){ const snd=pc.addTrack(v,new MediaStream([v])); rec.video=pc.getTransceivers().find(x=>x.sender===snd); }
-  else rec.video=pc.addTransceiver('video',{direction:'sendrecv'});
+  // ONLY the deterministic initiator (smaller id) creates transceivers.
+  // When both sides pre-created sendrecv transceivers, glare rollback left the
+  // polite side with duplicate unnegotiated transceivers: its mic track was
+  // replaceTrack'ed onto an m-line that was never negotiated, so student
+  // voice never flowed. The answerer adopts the offer's transceivers instead.
+  if(S.meId<id){
+    if(a){ const snd=pc.addTrack(a,new MediaStream([a])); rec.audio=pc.getTransceivers().find(x=>x.sender===snd);
+      avLog('peerConn local audio track added',id,{readyState:a.readyState,enabled:a.enabled}); }
+    else rec.audio=pc.addTransceiver('audio',{direction:'sendrecv'});
+    if(v){ const snd=pc.addTrack(v,new MediaStream([v])); rec.video=pc.getTransceivers().find(x=>x.sender===snd); }
+    else rec.video=pc.addTransceiver('video',{direction:'sendrecv'});
+  }
   AV.transceivers.set(id,rec);
   const isCurrent=()=>AV.peers.get(id)===pc;
-  pc.onicecandidate=e=>{ if(isCurrent()&&e.candidate) send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); };
+  pc.onicecandidate=e=>{ if(isCurrent()&&e.candidate){ avLog('ice candidate',id,e.candidate.type,e.candidate.protocol); send({type:'signal',to:id,data:{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}}); } };
   pc.ontrack=e=>{
     if(!isCurrent()) return; // event from a replaced peer: ignore, it caused swapped audio/video
     avLog('ontrack',id,e.track.kind,{muted:e.track.muted,readyState:e.track.readyState});
@@ -2297,7 +2317,7 @@ function onPeerAvJoin(id,epoch){
 }
 async function flushIceQueue(id,pc){
   const q=AV.iceQueues.get(id)||[]; AV.iceQueues.delete(id);
-  for(const c of q) await pc.addIceCandidate(c).catch(()=>{});
+  for(const c of q) await pc.addIceCandidate(c).catch(e=>avLog('addIceCandidate queued error',id,e&&e.name));
 }
 async function onSignal(from,data){
   if(boardOnly()||!data||from===S.meId) return;
@@ -2318,6 +2338,19 @@ async function onSignal(from,data){
         if(pc.signalingState!=='stable') await pc.setLocalDescription({type:'rollback'}).catch(()=>{});
         await pc.setRemoteDescription(data.sdp);
         await flushIceQueue(from,pc);
+        // Adopt the offer's transceivers (answerer created none) and attach
+        // any live local track so the answer is sendrecv, not recvonly.
+        const rec={};
+        for(const tr of pc.getTransceivers()){
+          const kind=tr.receiver&&tr.receiver.track?tr.receiver.track.kind:null;
+          if(kind&&!rec[kind]) rec[kind]=tr;
+        }
+        AV.transceivers.set(from,rec);
+        const la=micTrack(), lv=screenTrack()||camTrack();
+        if(rec.audio){ try{rec.audio.direction='sendrecv';}catch(_){}
+          if(la) await rec.audio.sender.replaceTrack(la).catch(()=>{}); }
+        if(rec.video){ try{rec.video.direction='sendrecv';}catch(_){}
+          if(lv) await rec.video.sender.replaceTrack(lv).catch(()=>{}); }
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
         avLog('answer sent',from,{signalingState:pc.signalingState,audioDir:sdpAudioDir(pc.localDescription),
@@ -2337,7 +2370,7 @@ async function onSignal(from,data){
       if(!pc.remoteDescription){
         if(!AV.iceQueues.has(from)) AV.iceQueues.set(from,[]);
         AV.iceQueues.get(from).push(data.candidate);
-      }else await pc.addIceCandidate(data.candidate).catch(()=>{});
+      }else await pc.addIceCandidate(data.candidate).then(()=>avLog('ice candidate added',from,data.candidate.type)).catch(e=>avLog('addIceCandidate error',from,e&&e.name,data.candidate&&data.candidate.sdpMid));
     }
   }catch(e){ avLog('onSignal error',from,e&&e.name); }
 }
@@ -2416,7 +2449,7 @@ if(window.visualViewport){
   // Session restore first (refresh/disconnect on /class/gradeN too).
   try{
     const saved=JSON.parse(sessionStorage.getItem('niayesh2-session')||'null');
-    const intentRole=joinCode?(q.get('teacher')==='1'?'teacher':'student'):null;
+    const intentRole=(joinCode&&q.get('teacher')==='1')?'teacher':null; // plain class link restores saved teacher too
     if(saved&&saved.code&&saved.token&&(!joinCode||saved.code===joinCode)
        &&(!intentRole||saved.role===intentRole)){
       S.token=saved.token;
