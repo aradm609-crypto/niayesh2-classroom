@@ -602,6 +602,13 @@ body.board-only.student #hideBoardBtn{display:none!important}
         <button class="primary" id="chatSendBtn" onclick="sendChat()">📨 ارسال</button>
       </div>
       <div class="panel-body hidden" id="panelFiles"></div>
+      <!-- Persistent pickers: NOT inside renderFiles() innerHTML, so a files/books
+           broadcast can never replace the input while the phone picker is open
+           (that silently lost the selection). Visually hidden, not display:none,
+           which some Android/iOS in-app browsers refuse to open via a label. -->
+      <input type="file" id="imageInput" accept="image/*,.heic,.heif,.jfif" onchange="uploadFile(this,'image')" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+      <input type="file" id="fileInput" accept="image/*,.heic,.heif,.jfif,.pdf,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp3,.mp4" onchange="uploadFile(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
+      <input type="file" id="bookInput" accept="application/pdf,.pdf" onchange="uploadBook(this)" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden">
       <div class="panel-body hidden" id="panelPoll">
         <div id="pollForm" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px">
           <b>نظرسنجی جدید</b>
@@ -1247,6 +1254,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.action==='download-file'){ e.preventDefault(); const f=S.files.find(x=>x.id===id); if(f) downloadFile(f); }
   else if(b.dataset.action==='view-book'){ const bk=(S.books||[]).find(x=>x.id===id); if(bk) viewBook(bk); }
   else if(b.dataset.action==='download-book'){ e.preventDefault(); const bk=(S.books||[]).find(x=>x.id===id); if(bk) downloadBook(bk); }
+  else if(b.dataset.action==='delete-file'){ const f=S.files.find(x=>x.id===id); if(f) deleteFile(f); }
   else if(b.dataset.action==='delete-book'){ const bk=(S.books||[]).find(x=>x.id===id); if(bk) deleteBook(bk); }
   else if(b.dataset.action==='poll-vote') send({type:'poll-vote',pollId:S.poll?S.poll.id:null,index:Number(b.dataset.index)});
 });
@@ -1320,10 +1328,9 @@ function exportChat(){
 function renderFiles(){
   const up = isTeacher() ? `<div style="margin-bottom:10px">
       <label style="margin:0 0 4px">گذاشتن فایل یا عکس برای بچه‌ها (حداکثر ۲۰ مگابایت)</label>
-      <label for="imageInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin:0">📷 عکس از گالری یا دوربین</label>
-      <input type="file" id="imageInput" class="hidden" accept="image/*,.heic,.heif" onchange="uploadFile(this,'image')">
-      <label for="fileInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin:0">انتخاب فایل</label>
-      <input type="file" id="fileInput" class="hidden" accept="image/*,.heic,.heif,.pdf,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp3,.mp4" onchange="uploadFile(this)">
+      <button type="button" onclick="document.getElementById('imageInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📷 عکس از گالری یا دوربین</button>
+      <button type="button" onclick="document.getElementById('fileInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin:0">📄 انتخاب فایل</button>
+      <div id="uploadStatus" class="field-hint" role="status" style="margin-top:6px;font-weight:800"></div>
     </div>` : '';
   $('panelFiles').innerHTML = up + (S.files.map(f=>`
     <div class="file-row">
@@ -1331,15 +1338,14 @@ function renderFiles(){
       <span style="color:var(--muted);font-size:12px">${faNum(Math.round(f.size/1024))} کیلوبایت — ${esc(f.by)}</span>
       ${S.presentedFileId===f.id?'<span class="badge">در حال نمایش</span>':''}
       ${previewable(f)?`<button data-action="preview-file" data-id="${f.id}">👁️ پیش‌نمایش</button>`:''}
-      ${isTeacher()?`<button style="margin-inline-start:auto" data-action="present-file" data-id="${f.id}">${S.presentedFileId===f.id?'توقف نمایش':'نمایش به کلاس'}</button>`:''}
+      ${isTeacher()?`<button style="margin-inline-start:auto" data-action="present-file" data-id="${f.id}">${S.presentedFileId===f.id?'توقف نمایش':'نمایش به کلاس'}</button><button data-action="delete-file" data-id="${f.id}">🗑️ حذف</button>`:''}
     </div>`).join('') || '<div class="empty-state"><span class="big">📁</span>هنوز فایلی گذاشته نشده است.<br>معلم که فایل بگذارد، اینجا می‌بینی.</div>');
   const booksHtml = `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
     <b>📚 کتاب‌های درسی (PDF)</b>
     ${isTeacher()?`<div style="margin:8px 0">
       <label style="margin:0 0 4px">نام کتاب</label>
       <input id="bookTitle" placeholder="مثلاً کتاب ریاضی" maxlength="120">
-      <label for="bookInput" style="display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);font-size:14px;margin-top:8px">📕 انتخاب کتاب PDF (حداکثر ۱۰۰ مگابایت)</label>
-      <input type="file" id="bookInput" class="hidden" accept="application/pdf,.pdf" onchange="uploadBook(this)">
+      <button type="button" onclick="document.getElementById('bookInput').click()" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:14px;margin-top:8px">📕 انتخاب کتاب PDF (حداکثر ۱۰۰ مگابایت)</button>
       <div id="bookProgress" class="field-hint" role="status"></div>
     </div>`:''}
     ${(S.books||[]).map(bk=>`<div class="file-row">
@@ -1395,25 +1401,61 @@ async function showFilePreview(f){
 function closeFilePreview(){ previewFileId=null; pdfBookId=null; pdfDoc=null; $('filePreview').classList.add('hidden'); $('fpBody').innerHTML='';
   if(previewUrl){ URL.revokeObjectURL(previewUrl); previewUrl=null; } }
 const MAX_UPLOAD_BYTES=20*1024*1024; // 20 MB, same cap as server/storage
-async function uploadFile(input,kind){
-  const file=input.files[0]; if(!file) return;
-  const ext=(file.name.split('.').pop()||'').toLowerCase();
-  const imageExts=['png','jpg','jpeg','gif','webp','heic','heif'];
-  const fileExts=[...imageExts,'pdf','txt','doc','docx','ppt','pptx','xls','xlsx','mp3','mp4'];
-  if(file.size>MAX_UPLOAD_BYTES){ toast('حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.'); input.value=''; return; }
-  if(!file.size){ toast('این فایل خالی است؛ یک فایل دیگر انتخاب کن.'); input.value=''; return; }
-  if(kind==='image'&&!imageExts.includes(ext)&&!(file.type||'').startsWith('image/')){
-    toast('فقط عکس می‌شود گذاشت؛ از گالری یا دوربین یک عکس انتخاب کن.'); input.value=''; return; }
-  if(kind!=='image'&&!fileExts.includes(ext)){
-    toast('این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.'); input.value=''; return; }
-  toast('در حال گذاشتن فایل…');
-  const fd=new FormData(); fd.append('file',file);
+function uploadStatus(t){ const el=$('uploadStatus'); if(el) el.textContent=t||''; if(t) toast(t); }
+const MIME_EXT={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','image/heic':'heic','image/heif':'heif','application/pdf':'pdf','text/plain':'txt','audio/mpeg':'mp3','video/mp4':'mp4'};
+// Big phone photos are downscaled before upload: faster on weak internet and
+// never rejected for size. Falls back to the original file when decoding fails
+// (e.g. HEIC in Chrome) — the server still accepts it as-is.
+async function shrinkImage(file){
   try{
-    const r=await fetch('/api/classes/'+S.code+'/files',{method:'POST',headers:{'x-token':S.token},body:fd});
-    const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'آپلود ناموفق بود.');
-    toast('فایل گذاشته شد.');
-  }catch(err){ toast(err.message||'بارگذاری فایل ناموفق بود؛ اینترنت را بررسی کن و دوباره تلاش کن.'); }
-  input.value='';
+    if(!file.type.startsWith('image/')||file.size<1200*1024||!window.createImageBitmap) return file;
+    const bmp=await createImageBitmap(file);
+    const scale=Math.min(1,1920/Math.max(bmp.width,bmp.height));
+    if(scale>=1&&file.size<3*1024*1024){ bmp.close&&bmp.close(); return file; }
+    const cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(bmp.width*scale)); cv.height=Math.max(1,Math.round(bmp.height*scale));
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height); bmp.close&&bmp.close();
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.82));
+    if(blob&&blob.size<file.size) return new File([blob],(file.name.replace(/\.[^.]*$/,'')||'photo')+'.jpg',{type:'image/jpeg'});
+  }catch(_){}
+  return file;
+}
+async function uploadFile(input,kind){
+  let file=input.files&&input.files[0]; input.value='';
+  if(!file) return;
+  if(!isTeacher()){ uploadStatus('فقط معلم می‌تواند فایل یا عکس بگذارد.'); return; }
+  const imageExts=['png','jpg','jpeg','gif','webp','heic','heif','jfif'];
+  const fileExts=[...imageExts,'pdf','txt','doc','docx','ppt','pptx','xls','xlsx','mp3','mp4'];
+  let ext=(file.name.includes('.')?file.name.split('.').pop():'').toLowerCase();
+  if(!fileExts.includes(ext)&&MIME_EXT[file.type]) ext=MIME_EXT[file.type]; // phone pickers may omit the extension
+  const isImage=kind==='image'||imageExts.includes(ext)||(file.type||'').startsWith('image/');
+  if(kind==='image'&&!isImage){ uploadStatus('فقط عکس می‌شود گذاشت؛ از گالری یا دوربین یک عکس انتخاب کن.'); return; }
+  if(!isImage&&!fileExts.includes(ext)){ uploadStatus('این نوع فایل مجاز نیست؛ فقط سند، عکس، صدا یا فیلم بگذار.'); return; }
+  if(!file.size){ uploadStatus('این فایل خالی است؛ یک فایل دیگر انتخاب کن.'); return; }
+  if(isImage&&file.size>1200*1024){ uploadStatus('در حال آماده‌کردن عکس…'); file=await shrinkImage(file);
+    ext=(file.name.includes('.')?file.name.split('.').pop():'jpg').toLowerCase(); }
+  if(file.size>MAX_UPLOAD_BYTES){ uploadStatus('حجم فایل بیشتر از ۲۰ مگابایت است؛ عکس یا فایل کوچک‌تری انتخاب کن.'); return; }
+  const sendName=file.name.includes('.')?file.name:(file.name+'.'+(ext||'jpg'));
+  const fd=new FormData(); fd.append('file',file,sendName);
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST','/api/classes/'+encodeURIComponent(S.code)+'/files');
+  xhr.setRequestHeader('x-token',S.token); xhr.timeout=120000;
+  xhr.upload.onprogress=e=>{ if(e.lengthComputable)
+    uploadStatus('در حال بارگذاری… '+faNum(Math.round(e.loaded/e.total*100))+'٪'); };
+  xhr.onload=()=>{ let d={}; try{ d=JSON.parse(xhr.responseText); }catch(_){}
+    if(xhr.status>=200&&xhr.status<300) uploadStatus('فایل گذاشته شد. ✅');
+    else uploadStatus(d.error||'بارگذاری فایل ناموفق بود؛ دوباره تلاش کن.'); };
+  xhr.onerror=()=>uploadStatus('بارگذاری فایل ناموفق بود؛ اینترنت را بررسی کن و دوباره تلاش کن.');
+  xhr.ontimeout=()=>uploadStatus('بارگذاری طول کشید و کامل نشد؛ اینترنت را بررسی کن و دوباره تلاش کن.');
+  uploadStatus('در حال بارگذاری… ۰٪');
+  xhr.send(fd);
+}
+async function deleteFile(f){
+  if(!confirm('فایل «'+f.name+'» حذف شود؟')) return;
+  try{ const r=await fetch('/api/classes/'+encodeURIComponent(S.code)+'/files/'+f.id,
+      {method:'DELETE',headers:{'x-token':S.token}});
+    const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'حذف فایل ناموفق بود.');
+    toast('فایل حذف شد.'); }catch(err){ toast(err.message); }
 }
 
 // ---- PDF books (teacher uploads <=100MB; class members read/download) ----
@@ -1910,10 +1952,12 @@ function updateMicBtn(){
   b.textContent=on?'🎤 صدا: روشن':(micLive()?'🔒 صدا: بسته (معلم بست)':'🎤 صدا: خاموش');
   b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
 }
+function remoteVolume(){ const t=micTrack();
+  return (t&&t.readyState==='live'&&t.enabled)?0.55:0.9; } // duck while speaking: less feedback/noise
 function applyMicState(){
   const t=micTrack();
   if(t) t.enabled=!!(AV.micWanted&&canPublishAudio());
-  updateMicBtn(); reportMedia(); syncLocalTile();
+  updateMicBtn(); reportMedia(); syncLocalTile(); syncTiles();
 }
 async function toggleMic(){
   if(boardOnly()){ toast('حالت فقط تخته روشن است؛ صدا در شاد است.'); return; }
@@ -1935,7 +1979,7 @@ async function toggleMic(){
     avLog('getUserMedia audio start');
     // ONLY audio is requested here — the camera is never touched by this button.
     AV.micStream=await navigator.mediaDevices.getUserMedia({
-      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}, video:false});
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}, video:false});
   }catch(err){
     avLog('getUserMedia audio error',err&&err.name);
     AV.micStream=null; updateMicBtn();
@@ -1945,6 +1989,10 @@ async function toggleMic(){
   }finally{ AV.micBusy=false; }
   AV.micWanted=true;
   const track=micTrack();
+  // Re-assert processing on the live track (some phones ignore it in the
+  // initial request) and log what the device actually applied.
+  try{ await track.applyConstraints({echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}); }catch(_){}
+  avLog('mic settings',track.getSettings&&track.getSettings());
   avLog('getUserMedia audio ok track',track&&{readyState:track.readyState,enabled:track.enabled,muted:track.muted},'peers',AV.peers.size);
   track.onended=()=>{ if(AV.micStream&&AV.micStream.getAudioTracks()[0]===track){ AV.micStream=null; AV.micWanted=false; updateMicBtn(); reportMedia(); syncLocalTile(); } };
   applyMicState();
@@ -2009,6 +2057,9 @@ function publishTrack(id,pc,track){
     tr&&{direction:tr.direction,currentDirection:tr.currentDirection,signalingState:pc.signalingState});
   if(tr){ try{ if(tr.direction!=='sendrecv') tr.direction='sendrecv'; }catch(_){}
     tr.sender.replaceTrack(track).then(()=>{
+      if(track.kind==='audio'){ try{ const prm=tr.sender.getParameters();
+        if(prm.encodings&&prm.encodings[0]){ prm.encodings[0].maxBitrate=32000;
+          tr.sender.setParameters(prm).catch(()=>{}); } }catch(_){} }
       avLog('replaceTrack ok',id,track.kind,{direction:tr.direction,currentDirection:tr.currentDirection});
       // A negotiated sendrecv m-line needs no renegotiation; if the answer
       // left this side unable to send, renegotiate so the track really flows.
@@ -2032,13 +2083,20 @@ function reportMedia(){
 }
 function onMicPermission(m){
   if(m.id!==S.meId&&m.id!=='all'){
-    syncTiles(); return; // someone else: presence update also refreshes receiver mute
+    // Update the local roster BEFORE syncTiles: mic-permission arrives before
+    // the presence broadcast, and receiver-mute reads micAllowed from the
+    // roster — without this the teacher kept the student muted.
+    const tp=S.participants.find(x=>x.id===m.id); if(tp) tp.micAllowed=!!m.allow;
+    syncTiles(); return;
   }
   const p=me(); if(p) p.micAllowed=m.allow;
   if(m.allow){
     S.hand=false; $('handBtn').classList.remove('on'); $('handBtn').textContent='✋ دست بلند کردن';
     if(micLive()){ AV.micWanted=true; toast('معلم صدایت را باز کرد؛ میکروفونت روشن است. 🎤'); }
-    else toast('معلم صدایت را باز کرد؛ دکمه «🎤 صدا» را بزن تا حرف بزنی.');
+    else { toast('معلم صدایت را باز کرد؛ میکروفونت در حال روشن‌شدن است. 🎤');
+      // Teacher opened the mic: start it now instead of waiting for a second
+      // tap the student may never make (voice simply never reached teacher).
+      setTimeout(()=>{ if(canPublishAudio()&&!micLive()&&!boardOnly()) toggleMic(); },50); }
   }else{
     toast('معلم صدایت را بست.');
   }
@@ -2093,7 +2151,7 @@ function addTile(id,name,stream,muted,audioStream){
   const a=tile.querySelector('audio');
   if(id===S.meId){ a.muted=true; a.srcObject=null; } // never play own voice
   else{
-    a.muted=!!muted; a.volume=1;
+    a.muted=!!muted; a.volume=remoteVolume();
     if(audioStream&&a.srcObject!==audioStream) a.srcObject=audioStream;
     if(!a.muted) tryPlay(a);
   }
@@ -2133,7 +2191,7 @@ function syncTiles(){
     // Receiver-side mute: never play a student the teacher has not allowed
     // (a presenter student may speak even without micAllowed).
     const muted=p.id===S.meId||(p.role==='student'&&!p.micAllowed&&S.presenterId!==p.id);
-    if(a){ if(a.muted!==muted) a.muted=muted;
+    if(a){ a.volume=remoteVolume(); if(a.muted!==muted) a.muted=muted;
       if(p.id===S.meId) a.srcObject=null;
       else if(!muted) tryPlay(a); } // autoplay may have been blocked: retry on every sync
   }
