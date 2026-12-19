@@ -33,7 +33,7 @@ app.use(express.json({ limit: '256kb' }));
 app.use((err,_req,res,next)=>{ if(err && (err.type==='entity.parse.failed'||err.type==='entity.too.large'))
   return res.status(400).json({ error:'درخواست درست فرستاده نشد؛ دوباره تلاش کن.' }); next(err); });
 app.use(express.static(path.join(__dirname, 'public'), {
-  setHeaders(res, filePath){ if (filePath.endsWith('.html')) res.setHeader('Cache-Control','no-cache'); },
+  setHeaders(res, filePath){ if (filePath.endsWith('.html')) res.setHeader('Cache-Control','no-store, no-cache, must-revalidate'); },
 }));
 // Shareable student join link: /class/123456 (contains ONLY the class code, never teacher token/PIN)
 app.get('/class/:code', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
