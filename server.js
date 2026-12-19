@@ -581,6 +581,26 @@ app.delete('/api/classes/:code/books/:id', (req, res) => {
   res.json({ ok:true });
 });
 
+// Time-limited TURN credentials for Metered OpenRelay static-auth endpoint.
+// The old static username/password pair is stale (no relay candidates);
+// coturn REST scheme: username=expiry, credential=base64(HMAC-SHA1(secret, username)).
+app.post('/api/classes/:code/ice', (req, res) => {
+  const cls = getClass(req, res); if (!cls) return;
+  const me = auth(req, cls);
+  if (!me || me.kicked) return res.status(401).json({ error: 'دسترسی ندارید.' });
+  const exp = Math.floor(now() / 1000) + 6 * 3600;
+  const username = String(exp);
+  const credential = crypto.createHmac('sha1', 'openrelayprojectsecret').update(username).digest('base64');
+  res.json({ iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'turn:staticauth.openrelay.metered.ca:80', username, credential },
+    { urls: 'turn:staticauth.openrelay.metered.ca:443', username, credential },
+    { urls: 'turn:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
+    { urls: 'turns:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
+  ]});
+});
+
 // One-time, 30-second WebSocket ticket so the session token never appears in a URL.
 const wsTickets = new Map(); // hash(ticket) -> {code, participantId, exp}
 app.post('/api/classes/:code/ws-ticket', (req, res) => {
