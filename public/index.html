@@ -2120,20 +2120,38 @@ let ICE={ iceServers:[
   {urls:'stun:stun.l.google.com:19302'},
   {urls:'stun:stun1.l.google.com:19302'}
 ], iceCandidatePoolSize:4 };
-let iceFetched=false;
-async function fetchIceServers(){
-  if(iceFetched||!S.code||!S.token) return; iceFetched=true;
-  try{
-    const r=await fetch('/api/classes/'+encodeURIComponent(S.code)+'/ice',
-      {method:'POST',headers:{'x-token':S.token}});
-    const d=await r.json().catch(()=>({}));
-    if(r.ok&&Array.isArray(d.iceServers)&&d.iceServers.length){
-      ICE={iceServers:d.iceServers,iceCandidatePoolSize:4};
-      avLog('ice servers fetched',d.iceServers.length);
-      // Apply to existing peers so relay candidates can still be gathered.
-      for(const pc of AV.peers.values()){ try{pc.setConfiguration(ICE);}catch(_){} }
-    }
-  }catch(_){ iceFetched=false; }
+let iceFetched=false, icePromise=null;
+function fetchIceServers(){
+  if(iceFetched) return Promise.resolve();
+  if(icePromise) return icePromise;
+  if(!S.code||!S.token) return Promise.resolve();
+  icePromise=(async()=>{
+    try{
+      const r=await fetch('/api/classes/'+encodeURIComponent(S.code)+'/ice',
+        {method:'POST',headers:{'x-token':S.token}});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok&&Array.isArray(d.iceServers)&&d.iceServers.length){
+        ICE={iceServers:d.iceServers,iceCandidatePoolSize:4};
+        iceFetched=true;
+        avLog('ice servers fetched',d.iceServers.length);
+        // Peers created before TURN credentials arrived only gathered
+        // host/STUN candidates: setConfiguration alone does NOT gather
+        // relay candidates. Restart ICE on unconnected peers so the
+        // relay path is actually tried (two phones on carrier NAT).
+        for(const [id,pc] of AV.peers){
+          try{ pc.setConfiguration(ICE); }catch(_){}
+          if(pc.connectionState!=='connected'&&pc.signalingState==='stable'){
+            avLog('ice restart after TURN fetch',id);
+            try{ pc.restartIce(); }catch(_){}
+            if(S.meId<id) makeOffer(id);
+            else send({type:'signal',to:id,data:{hello:true}});
+          }
+        }
+      }
+    }catch(_){ /* keep STUN fallback; a later ensureMesh retries */ }
+    icePromise=null;
+  })();
+  return icePromise;
 }
 const micTrack=()=>AV.micStream?AV.micStream.getAudioTracks()[0]||null:null;
 const camTrack=()=>AV.camStream?AV.camStream.getVideoTracks()[0]||null:null;
@@ -2151,6 +2169,11 @@ function ensureMesh(){
 }
 function connectAvPeers(){
   if(boardOnly()||!AV.joined||!S.meId) return;
+  if(!iceFetched){ // never offer before TURN credentials are in (max ~3s)
+    Promise.race([fetchIceServers(),new Promise(r=>setTimeout(r,3000))])
+      .then(()=>connectAvPeers());
+    return;
+  }
   for(const p of S.participants){
     if(p.id===S.meId||!p.avJoined||!p.connected||p.kicked) continue;
     if(AV.peers.has(p.id)) continue;
@@ -2536,6 +2559,8 @@ async function onSignal(from,data){
   const sender=S.participants.find(x=>x.id===from);
   if(sender&&(sender.kicked||!sender.connected)) return;
   if(!AV.joined) ensureMesh();
+  if(!iceFetched&&!AV.peers.has(from))
+    await Promise.race([fetchIceServers(),new Promise(r=>setTimeout(r,3000))]);
   const pc=peerConn(from);
   const polite=S.meId>from;
   try{
@@ -2604,8 +2629,16 @@ setInterval(()=>{
       });
     }else if(pc.signalingState==='stable'&&!pc.remoteDescription){
       if(S.meId<p.id) makeOffer(p.id); else send({type:'signal',to:p.id,data:{hello:true}});
-    }else if(pc.iceConnectionState==='failed'||pc.connectionState==='failed'){
-      rebuildPeer(p.id,pc);
+    }else if(pc.iceConnectionState==='failed'||pc.connectionState==='failed'
+        ||pc.iceConnectionState==='disconnected'||pc.iceConnectionState==='checking'
+        ||pc.connectionState==='disconnected'||pc.connectionState==='connecting'){
+      // Stuck in checking/connecting (dead direct path, no relay gathered)
+      // never reaches 'failed' on some phones: rebuild with fresh ICE
+      // (now including TURN) instead of waiting forever. Throttled above
+      // by restartAt (9s), and connected peers are skipped earlier.
+      avLog('watchdog rebuild stuck peer',p.id,pc.connectionState,pc.iceConnectionState);
+      AV.restartAt.delete(p.id); // rebuildPeer has its own throttle; the
+      rebuildPeer(p.id,pc);       // timestamp set above would block it
     }
   }
 },4000);
