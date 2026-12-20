@@ -97,15 +97,15 @@ header.bar{order:1;flex:0 0 auto;min-height:56px;display:flex;align-items:center
   background:linear-gradient(90deg,var(--navy),var(--navy2) 60%,#2563eb);color:#fff;
   box-shadow:0 6px 20px rgba(22,48,94,.3);position:relative;z-index:40;overflow-x:auto;scrollbar-width:none}
 header.bar::-webkit-scrollbar{display:none}
-header.bar .title{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header.bar .title{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 header.bar button{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35);box-shadow:none;flex:0 0 auto;white-space:nowrap}
 header.bar button:hover{background:rgba(255,255,255,.28)}
 header.bar .chip{background:#fff;color:var(--brand);border:none;font-weight:800}
-header.bar #clock{color:#dbeafe;font-size:12.5px;font-weight:700;white-space:nowrap;flex:0 0 auto}
+header.bar #clock{color:#dbeafe;font-size:12.5px;font-weight:700;white-space:nowrap;flex:0 0 auto;unicode-bidi:isolate}
 #teacherMenuBtn{font-weight:900;background:linear-gradient(135deg,#f59e0b,#f97316);border-color:#ea580c}
 #banner{order:2;flex:0 0 auto;background:#fef3c7;color:#92400e;padding:6px 12px;font-size:13px;font-weight:700;
   text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#scheduleTools{order:3;flex:0 0 auto}
+#scheduleTools{order:3;flex:0 0 auto;display:flex;gap:6px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px}
 main.stage{order:4;flex:1 1 auto;min-height:0}
 footer.controls{order:5;flex:0 0 auto}
 #mobileNav{order:6;display:none}
@@ -225,9 +225,10 @@ body.board-hidden .tile{flex:1 1 300px;max-width:640px;height:auto;aspect-ratio:
 .att-tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .att-tools input{flex:1 1 150px;min-height:48px}
 .att-tools select{flex:0 1 150px;width:auto;min-height:48px}
-.person{display:grid;grid-template-columns:auto 1fr auto;align-items:center;background:#f8fbff;border:1px solid #e2eaf6;
+.person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;align-items:center;background:#f8fbff;border:1px solid #e2eaf6;
   border-radius:15px;padding:10px 12px;margin-bottom:8px;box-shadow:0 4px 12px rgba(22,48,94,.05)}
-.person .pname{font-size:15.5px;font-weight:900;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.person .pname{font-size:15.5px;font-weight:900;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.person .pname-text{min-width:0;overflow-wrap:anywhere}
 .person .meta{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12.5px}
 .person .meta span{background:#eef3fb;border-radius:999px;padding:3px 9px;color:#40536e}
 .person .acts{grid-column:1/-1;margin-top:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -290,10 +291,10 @@ body.board-hidden .tile{flex:1 1 300px;max-width:640px;height:auto;aspect-ratio:
 #presentBar .anno-color{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 #presentBar .anno-color.on{box-shadow:0 0 0 3px var(--brand)}
 #presentMedia{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px}
-#presentWrap{position:relative;box-shadow:0 8px 28px rgba(15,35,70,.25);border-radius:10px;overflow:hidden;background:#fff;line-height:0}
-#presentWrap img,#presentWrap canvas.pdf-page{display:block;width:100%;height:100%}
+.present-wrap{position:relative;box-shadow:0 8px 28px rgba(15,35,70,.25);border-radius:10px;overflow:hidden;background:#fff;line-height:0}
+.present-wrap img,.present-wrap canvas.pdf-page{display:block;width:100%;height:100%}
 #annoCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#presentMsg{font-weight:800;color:var(--muted);padding:20px;text-align:center;line-height:1.9}
+.present-msg{font-weight:800;color:var(--muted);padding:20px;text-align:center;line-height:1.9}
 body.presenting .board-tool-row,body.presenting .pagebar{display:none!important}
 /* هنگام نمایش کتاب/عکس، صحنه حداکثر جا را می‌گیرد تا معلم راحت بنویسد:
    نوار تصویرها و ابزار تخته پنهان می‌شوند و با پایان نمایش برمی‌گردند. */
@@ -306,6 +307,9 @@ body.presenting #videos,body.presenting .board-tools,body.presenting #scheduleTo
 body.presenting main.stage{padding:4px;gap:6px}
 body.presenting section.board-wrap{gap:0}
 body.presenting #boardBox{min-height:0;border-width:0;border-radius:12px}
+/* پیام‌ها هنگام نمایش کتاب روی خود کتاب نیفتند؛ بالای صفحه، روی هدر می‌آیند */
+body.presenting .toast{bottom:auto;top:6px;max-width:min(72vw,560px);font-size:13px;padding:8px 14px}
+body.presenting #soundUnlockBtn{bottom:auto;top:6px;left:8px;transform:none;font-size:13px;min-height:44px;padding:8px 14px}
 /* دانش‌آموز روی کتاب نمی‌نویسد؛ لمس او برای اسکرول آزاد است */
 body.student #annoCanvas{touch-action:pan-y;pointer-events:none}
 /* اسکرول نرم و مطمئن داخل پنل‌ها و منوها */
@@ -355,7 +359,7 @@ body.board-only.student #hideBoardBtn{display:none!important}
 .modal li{margin:7px 0;line-height:1.95}
 .modal-close-row{display:flex;justify-content:flex-end;margin:-6px -6px 4px}
 .big-code{font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;color:var(--brand);direction:ltr}
-.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#17233b;color:#fff;
+.toast{position:fixed;bottom:92px;pointer-events:none;left:50%;transform:translateX(-50%);background:#17233b;color:#fff;
   padding:11px 20px;border-radius:999px;font-size:14.5px;font-weight:700;z-index:90;
   box-shadow:0 10px 28px rgba(0,0,0,.3);max-width:92vw;text-align:center;animation:toastIn .3s ease both}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -377,12 +381,16 @@ body.board-only.student #hideBoardBtn{display:none!important}
   .home-card h1{font-size:24px}
   #grades,.teacher-grades{grid-template-columns:repeat(2,1fr);gap:8px}
   .grade-card .gbtns button{min-height:52px;font-size:16px}
-  header.bar{min-height:52px;padding:5px 9px;gap:6px}
-  header.bar .title{font-size:16px;max-width:38vw}
-  header.bar button{min-height:42px;padding:7px 11px;font-size:13px}
+  header.bar{min-height:52px;padding:5px 8px;gap:5px;overflow:hidden}
+  header.bar .title{font-size:15px;max-width:none;flex:1 1 auto;min-width:0}
+  header.bar button{min-height:40px;padding:6px 8px;font-size:12px}
   header.bar #clock{font-size:11.5px}
+  header.bar .spacer{display:none}
+  header.bar #codeChip{display:none} /* link is in teacher menu; title needs the room */
+  header.bar button[onclick="openGuide()"]{font-size:0;padding:6px 10px}
+  header.bar button[onclick="openGuide()"]::after{content:'❓';font-size:15px}
   #teacherSheet{position:fixed;left:8px;right:8px;top:auto;width:auto;
-    bottom:calc(196px + env(safe-area-inset-bottom));max-height:56dvh}
+    bottom:calc(140px + env(safe-area-inset-bottom));max-height:56dvh}
   main.stage{display:block;padding:6px;position:relative;overflow:hidden}
   section.board-wrap{height:100%;gap:6px}
   #videos{height:62px;min-height:62px}
@@ -408,11 +416,12 @@ body.board-only.student #hideBoardBtn{display:none!important}
   .chat-send{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
   body.kb-open #mobileNav{display:none}
   /* کنترل‌های پایین: همه دکمه‌ها دیده می‌شوند، بدون اسکرول افقی */
-  footer.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
-    padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
-  footer.controls .spacer{display:none}
-  footer.controls button:not(.hidden){width:100%;min-width:0;min-height:48px;padding:5px 3px;
-    font-size:11.5px;line-height:1.35;white-space:normal;border-radius:16px}
+  /* یک ردیف: گفتگو و فایل در ناوبری پایین هستند و اینجا تکرار نمی‌شوند */
+  footer.controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;align-items:stretch;
+    padding:6px 7px calc(6px + env(safe-area-inset-bottom))}
+  footer.controls .spacer,footer.controls #chatBtn,footer.controls #filesBtn{display:none}
+  footer.controls button:not(.hidden){width:100%;min-width:0;min-height:46px;padding:4px 2px;
+    font-size:11px;line-height:1.3;white-space:normal;border-radius:15px}
   /* ناوبری بخش‌ها */
   #mobileNav{display:flex;flex:0 0 auto;gap:5px;background:#fff;border-top:2px solid var(--line);
     padding:5px 7px calc(5px + env(safe-area-inset-bottom));z-index:46}
@@ -423,8 +432,8 @@ body.board-only.student #hideBoardBtn{display:none!important}
   #mobileNav button:nth-child(3){background:#d9f7ec}#mobileNav button:nth-child(4){background:#ddeeff}
   #mobileNav button:nth-child(5){background:#eee2ff}
   #mobileNav button.on{outline:3px solid var(--brand);outline-offset:-1px;color:#1d4ed8}
-  .toast{bottom:calc(190px + env(safe-area-inset-bottom))}
-  #soundUnlockBtn{bottom:calc(210px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+  #soundUnlockBtn{bottom:calc(150px + env(safe-area-inset-bottom))}
   #panelOpenBtn{display:none!important}
   .modal{align-items:flex-end;padding:10px}
   .modal .box{max-height:90dvh}
@@ -543,12 +552,12 @@ body.board-only.student #hideBoardBtn{display:none!important}
       <button onclick="send({type:'lower-hands'})">✋ پایین آوردن همه دست‌ها</button>
       <button onclick="exportChat()">⬇️ خروجی گرفتن از گفتگو</button>
       <button onclick="if(confirm('همه پیام‌های گفتگو برای همه پاک شود؟'))send({type:'chat-clear'})">🧹 پاک کردن گفتگو</button>
-      <button onclick="document.getElementById('scheduleTools').classList.remove('hidden')">🕐 نشان دادن ساعت کلاس</button>
+      <button onclick="document.getElementById('scheduleTools').classList.remove('hidden');closeTeacherSheet()">🕐 نشان دادن ساعت کلاس</button>
     </span>
     <button onclick="openGuide()">❓ راهنما</button>
   </header>
   <div id="banner" class="hidden"></div>
-  <div id="scheduleTools" class="hidden" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px">
+  <div id="scheduleTools" class="hidden">
     <b>🕐 ساعت کلاس:</b>
     <label style="margin:0">شروع</label><input type="datetime-local" lang="fa" id="schedStart" style="width:auto;padding:6px">
     <label style="margin:0">پایان</label><input type="datetime-local" lang="fa" id="schedEnd" style="width:auto;padding:6px">
@@ -632,7 +641,7 @@ body.board-only.student #hideBoardBtn{display:none!important}
             <span class="spacer"></span>
             <button id="stopPresentBtn" class="hidden danger" onclick="stopPresenting()">⏹️ پایان نمایش و برگشت به تخته</button>
           </div>
-          <div id="presentMedia"><div id="presentMsg">در حال باز کردن…</div></div>
+          <div id="presentMedia"><div class="present-msg">در حال باز کردن…</div></div>
         </div>
       </div>
       <div class="scroll-hint">برای دیدن حاضرین و گفتگو پایین بکش ↓</div>
@@ -1030,7 +1039,7 @@ function enterRoom(d,name){
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
   $('codeChip').textContent='🔗 لینک کلاس';
   $('teacherMenuBtn').classList.toggle('hidden',!isTeacher()); $('teacherSheet').classList.add('hidden');
-  $('scheduleTools').classList.toggle('hidden',!isTeacher());
+  $('scheduleTools').classList.add('hidden'); // teacher opens it from management menu; close stays closed
   syncClearBoardBtn();
   $('lockBoardBtn2').classList.toggle('hidden',!isTeacher());
   setBoardHidden(false); starBurst();
@@ -1057,12 +1066,20 @@ document.addEventListener('keydown',e=>{
 });
 $('guideModal').addEventListener('click',e=>{ if(e.target.id==='guideModal') closeGuide(); });
 let clockInt=null;
-function startClock(){ clearInterval(clockInt); clockInt=setInterval(()=>{ const s=Math.floor((Date.now()-S.startedAt)/1000);
-  $('clock').textContent='مدت جلسه: '+faNum(Math.floor(s/60))+':'+faDigits(String(s%60).padStart(2,'0')); },1000); }
+function startClock(){ clearInterval(clockInt); const tick=()=>{ const s=Math.floor((Date.now()-S.startedAt)/1000);
+  const t=faDigits(String(Math.floor(s/60)).padStart(2,'0'))+':'+faDigits(String(s%60).padStart(2,'0'));
+  $('clock').innerHTML=(window.innerWidth<=860?'⏱️ ':'مدت جلسه: ')+'<bdi dir="ltr">'+t+'</bdi>'; };
+  tick(); clockInt=setInterval(tick,1000); }
 function banner(t){ const b=$('banner'); b.title=t||''; if(t){b.textContent=t;b.classList.remove('hidden');}else{b.textContent='';b.classList.add('hidden');} }
 
 // ===== websocket =====
-let reconnectTimer=null, wsConnecting=false;
+let reconnectTimer=null, wsConnecting=false, wsDownSince=0, offlineBannerTimer=null;
+function noteWsDown(){ if(!wsDownSince) wsDownSince=Date.now();
+  clearTimeout(offlineBannerTimer);
+  // brief reconnects (common on phones) must not flash a false offline warning
+  offlineBannerTimer=setTimeout(()=>{ if(!S.ws||S.ws.readyState!==1)
+    banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...'); },3500); }
+function noteWsUp(){ wsDownSince=0; clearTimeout(offlineBannerTimer); }
 async function connectWS(){
   if(wsConnecting || (S.ws && (S.ws.readyState===0||S.ws.readyState===1))) return;
   clearTimeout(reconnectTimer);
@@ -1077,7 +1094,7 @@ async function connectWS(){
   }catch(_){
     wsConnecting=false;
     if(!S.intentionalClose&&!S.ended){
-      banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...');
+      noteWsDown();
       clearTimeout(reconnectTimer);
       reconnectTimer=setTimeout(connectWS,S.reconnectMs); S.reconnectMs=Math.min(15000,S.reconnectMs*2);
     }
@@ -1088,7 +1105,7 @@ async function connectWS(){
   const proto = location.protocol==='https:'?'wss:':'ws:';
   const ws = new WebSocket(proto+'//'+location.host+'/ws?code='+encodeURIComponent(S.code)+'&ticket='+encodeURIComponent(ticket));
   S.ws=ws;
-  ws.onopen=()=>{ S.reconnectMs=1000; updateBanner(); flushSendQueue();
+  ws.onopen=()=>{ S.reconnectMs=1000; noteWsUp(); updateBanner(); flushSendQueue();
     send(boardOnly()?{type:'board-request',all:true}:{type:'board-request',page:S.board.currentPage}); // full board resync after reconnect in board-only mode
     if(pendingChat){
       if($('chatInput').value.trim()===pendingChat){ const t=pendingChat; pendingChat=null;
@@ -1104,26 +1121,31 @@ async function connectWS(){
     if(ev.code===4003||ev.code===4004) return;
     // 4001/4005 (stale ticket/origin race): retry with a FRESH ticket instead
     // of dying silently — a dead socket killed board, chat and voice at once.
-    banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...');
+    noteWsDown();
     clearTimeout(reconnectTimer);
     reconnectTimer=setTimeout(connectWS,S.reconnectMs); S.reconnectMs=Math.min(15000,S.reconnectMs*2);
   };
   ws.onerror=()=>{ try{ws.close();}catch(_){} };
 }
-const SEND_QUEUE=[]; const QUEUE_TYPES=new Set(['poll-vote','hand','settings','poll-create','poll-close','make-presenter','present-file','present-book','present-page','anno-clear','anno-undo','set-schedule','start-now','mute-all','allow-mic','kick','end-session','board-op','board-undo','board-redo','board-clear','board-page','av-join']);
+const SEND_QUEUE=[]; const QUEUE_TYPES=new Set(['poll-vote','hand','settings','poll-create','poll-close','make-presenter','present-file','present-book','present-page','anno-clear','anno-undo','set-schedule','start-now','mute-all','allow-mic','kick','end-session','board-op','anno-op','board-undo','board-redo','board-clear','board-page','av-join']);
 let pendingChat=null, pendingPrivate=false, lastOfflineToast=0;
 function flushSendQueue(){ while(SEND_QUEUE.length && S.ws && S.ws.readyState===1){
   try{ S.ws.send(JSON.stringify(SEND_QUEUE.shift())); }catch(_){ break; } } }
 function send(m){
   if(S.ws&&S.ws.readyState===1){ try{ S.ws.send(JSON.stringify(m)); return true; }catch(_){} }
   if(m && QUEUE_TYPES.has(m.type) && SEND_QUEUE.length<400){ SEND_QUEUE.push(m);
-    toast('اینترنت قطع است؛ درخواستت نگه داشته شد و وقتی وصل شدی فرستاده می‌شود.'); return false; }
-  if(m && !['ping','signal','media-state'].includes(m.type) && Date.now()-lastOfflineToast>4000){
+    // drawing segments and brief reconnects queue silently; warn only on a real outage, throttled
+    if(!['board-op','anno-op'].includes(m.type) && wsDownSince && Date.now()-wsDownSince>3500
+       && Date.now()-lastOfflineToast>8000){ lastOfflineToast=Date.now();
+      toast('اینترنت قطع است؛ درخواستت نگه داشته شد و وقتی وصل شدی فرستاده می‌شود.'); }
+    return false; }
+  if(m && !['ping','signal','media-state','chat'].includes(m.type)
+     && wsDownSince && Date.now()-wsDownSince>3500 && Date.now()-lastOfflineToast>8000){
     lastOfflineToast=Date.now(); toast('اینترنت قطع است؛ کمی صبر کن تا دوباره وصل شود.'); }
   return false;
 }
 setInterval(()=>send({type:'ping'}),25000);
-window.addEventListener('offline',()=>banner('اینترنت قطع شد؛ در حال وصل‌شدن دوباره...'));
+window.addEventListener('offline',()=>{ if(!S.ws||S.ws.readyState!==1) noteWsDown(); });
 window.addEventListener('online',()=>{ if(!S.ws||S.ws.readyState>1) connectWS(); });
 
 function onMsg(m){
@@ -1286,7 +1308,7 @@ function renderPeople(){
     (list.map(p=>`
     <div class="person">
       <span class="dot ${p.connected?'live':''}"></span>
-      <span class="pname">${esc(p.name)}
+      <span class="pname"><span class="pname-text">${esc(p.name)}</span>
       ${p.role==='teacher'?'<span class="badge">👩‍🏫 معلم</span>':''}
       ${S.presenterId===p.id?'<span class="badge">⭐ ارائه‌دهنده</span>':''}
       ${p.hand?'<span class="badge hand">✋ دست بلند کرده</span>':''}
@@ -1690,15 +1712,15 @@ async function syncPresentStage(){
     if(isImg){
       const blob=await fetchFileBlob(file,true); if(token!==presentToken) return;
       const url=URL.createObjectURL(blob);
-      media.innerHTML='<div id="presentWrap"><img alt=""></div>';
-      const wrap=$('presentWrap'), img=wrap.querySelector('img');
+      media.innerHTML='<div class="present-wrap"><img alt=""></div>';
+      const wrap=media.querySelector('.present-wrap'), img=wrap.querySelector('img');
       img.onload=()=>{ if(token!==presentToken) return;
         fitWrap(wrap,img.naturalWidth||4,img.naturalHeight||3);
         attachAnno(wrap,annoKeyFor('file',file.id,1)); };
-      img.onerror=()=>{ media.innerHTML='<div id="presentMsg">این عکس در مرورگر نمایش داده نمی‌شود.</div>'; };
+      img.onerror=()=>{ media.innerHTML='<div class="present-msg">این عکس در مرورگر نمایش داده نمی‌شود.</div>'; };
       img.src=url;
     }else if(isPdf){
-      media.innerHTML='<div id="presentMsg">در حال باز کردن…</div>';
+      media.innerHTML='<div class="present-msg">در حال باز کردن…</div>';
       const [blob,pdfjs]=await Promise.all([book?fetchBookBlob(book):fetchFileBlob(file,true),import('/vendor/pdfjs/pdf.min.mjs')]);
       if(token!==presentToken) return;
       pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';
@@ -1712,18 +1734,18 @@ async function syncPresentStage(){
       const box=$('presentMedia');
       const scale=Math.min(2.5,Math.max(0.4,Math.min((box.clientWidth-8)/base.width,(box.clientHeight-8)/base.height)));
       const vp=page.getViewport({scale});
-      media.innerHTML='<div id="presentWrap"><canvas class="pdf-page"></canvas></div>';
-      const wrap=$('presentWrap'), cv=wrap.querySelector('canvas.pdf-page');
+      media.innerHTML='<div class="present-wrap"><canvas class="pdf-page"></canvas></div>';
+      const wrap=media.querySelector('.present-wrap'), cv=wrap.querySelector('canvas.pdf-page');
       cv.width=vp.width; cv.height=vp.height;
       fitWrap(wrap,vp.width,vp.height);
       await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
       if(token!==presentToken) return;
       attachAnno(wrap,annoKeyFor(book?'book':'file',(book||file).id,pageNum));
     }else{
-      media.innerHTML='<div id="presentMsg">این فایل برای نمایش روی صحنه مناسب نیست؛ از فهرست فایل‌ها دانلودش کن.</div>';
+      media.innerHTML='<div class="present-msg">این فایل برای نمایش روی صحنه مناسب نیست؛ از فهرست فایل‌ها دانلودش کن.</div>';
       annoKey=null;
     }
-  }catch(_){ if(token===presentToken) media.innerHTML='<div id="presentMsg">فایل باز نشد؛ دوباره تلاش کن.</div>'; }
+  }catch(_){ if(token===presentToken) media.innerHTML='<div class="present-msg">فایل باز نشد؛ دوباره تلاش کن.</div>'; }
 }
 let presentResizeT=null;
 window.addEventListener('resize',()=>{ if(!document.body.classList.contains('presenting')||annoDrawing) return;
