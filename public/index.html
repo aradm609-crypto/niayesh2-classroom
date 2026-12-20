@@ -279,17 +279,39 @@ body.board-hidden .tile{flex:1 1 300px;max-width:640px;height:auto;aspect-ratio:
 /* ارائه روی صحنه جای تخته + حاشیه‌نویسی معلم */
 #presentStage{position:absolute;inset:0;z-index:5;background:#eef3fb;display:flex;flex-direction:column}
 #presentStage.hidden{display:none!important}
-#presentBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 9px;background:#fff;border-bottom:2px solid var(--line)}
-#presentBar b{font-size:14px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#presentBar button{min-height:40px;padding:6px 11px;font-size:13.5px}
-#presentBar .anno-color{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+#presentBar{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  padding:5px 7px;background:#fff;border-bottom:2px solid var(--line);flex:0 0 auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+#presentBar::-webkit-scrollbar{display:none}
+#presentBar>*{flex:0 0 auto}
+#stopPresentBtn{order:-1;background:linear-gradient(135deg,#fee2e2,#fecaca);border-color:#f87171;color:#991b1b;font-weight:900}
+#presentBar b{font-size:13.5px;max-width:22vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#presentBar button{min-height:38px;padding:5px 10px;font-size:13px;white-space:nowrap}
+#presentBar .anno-color{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 #presentBar .anno-color.on{box-shadow:0 0 0 3px var(--brand)}
-#presentMedia{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px}
+#presentMedia{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px}
 #presentWrap{position:relative;box-shadow:0 8px 28px rgba(15,35,70,.25);border-radius:10px;overflow:hidden;background:#fff;line-height:0}
 #presentWrap img,#presentWrap canvas.pdf-page{display:block;width:100%;height:100%}
 #annoCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #presentMsg{font-weight:800;color:var(--muted);padding:20px;text-align:center;line-height:1.9}
 body.presenting .board-tool-row,body.presenting .pagebar{display:none!important}
+/* هنگام نمایش کتاب/عکس، صحنه حداکثر جا را می‌گیرد تا معلم راحت بنویسد:
+   نوار تصویرها و ابزار تخته پنهان می‌شوند و با پایان نمایش برمی‌گردند. */
+body.presenting #videos,body.presenting .board-tools,body.presenting #scheduleTools{display:none!important}
+/* نوار ساعت کلاس فقط یک ردیف باریک باشد و صحنه را له نکند (اسکرول افقی) */
+#scheduleTools{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;max-height:52px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none}
+#scheduleTools::-webkit-scrollbar{display:none}
+#scheduleTools>*{flex:0 0 auto}
+body.presenting main.stage{padding:4px;gap:6px}
+body.presenting section.board-wrap{gap:0}
+body.presenting #boardBox{min-height:0;border-width:0;border-radius:12px}
+/* دانش‌آموز روی کتاب نمی‌نویسد؛ لمس او برای اسکرول آزاد است */
+body.student #annoCanvas{touch-action:pan-y;pointer-events:none}
+/* اسکرول نرم و مطمئن داخل پنل‌ها و منوها */
+.panel-body,#teacherSheet,.modal .box,#boardMore,#textRow{overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#videos,.board-tool-row,.board-top-controls,header.bar{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 
 /* نظرسنجی */
 .poll-opt{width:100%;text-align:right;margin:6px 0;position:relative;overflow:hidden;min-height:54px;font-weight:700}
@@ -1604,7 +1626,7 @@ function presentPageStep(dir){ // RTL: «صفحه بعد» = +1 ; buttons pass d
   const next=Math.max(1,Math.min(presentPdfPages||S.presentedPage+1,S.presentedPage-dir));
   if(next!==S.presentedPage) send({type:'present-page',page:next}); }
 function fitWrap(wrap,mediaW,mediaH){
-  const box=$('presentMedia'); const availW=Math.max(50,box.clientWidth-12), availH=Math.max(50,box.clientHeight-12);
+  const box=$('presentMedia'); const availW=Math.max(50,box.clientWidth-4), availH=Math.max(50,box.clientHeight-4);
   const scale=Math.min(availW/mediaW,availH/mediaH);
   wrap.style.width=Math.floor(mediaW*scale)+'px'; wrap.style.height=Math.floor(mediaH*scale)+'px';
 }
@@ -1688,7 +1710,7 @@ async function syncPresentStage(){
       const page=await presentPdfDoc.getPage(pageNum); if(token!==presentToken) return;
       const base=page.getViewport({scale:1});
       const box=$('presentMedia');
-      const scale=Math.min(2.5,Math.max(0.4,Math.min((box.clientWidth-16)/base.width,(box.clientHeight-16)/base.height)));
+      const scale=Math.min(2.5,Math.max(0.4,Math.min((box.clientWidth-8)/base.width,(box.clientHeight-8)/base.height)));
       const vp=page.getViewport({scale});
       media.innerHTML='<div id="presentWrap"><canvas class="pdf-page"></canvas></div>';
       const wrap=$('presentWrap'), cv=wrap.querySelector('canvas.pdf-page');
